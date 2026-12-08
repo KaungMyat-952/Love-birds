@@ -375,14 +375,22 @@
     .toast.show {
       opacity: 1;
     }
-    .brand { font-size: 0.95rem; }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: left;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.92rem;
+      line-height: 1.15;
+    }
   </style>
 </head>
 <body>
 
   <div class="app-container">
     <header>
-      <div class="brand">Shwe💞Aung</div>
+      <div class="brand">Shwe<br />❤️<br />Aung</div>
       <div class="header-actions">
         <button class="pill-btn" id="notifBtn" title="Enable phone notification alerts">🔔 Alerts Off</button>
         <div class="pill-btn" id="roomBadge" title="Tap to change room">
@@ -522,7 +530,7 @@
         updateNotifUI();
         if (permission === 'granted') {
           showToast('Phone notifications enabled!');
-          showSwOrWindowNotif('💞 Us • Alerts Active', 'You will get an alert whenever your partner sends a tap or note.');
+          showSwOrWindowNotif('ချစ်ရသူထံစာချွန်လွှာပါးနိုင်ပါပြီ!  ');
         } else {
           showToast('Allow notifications in Chrome Site Settings');
         }
