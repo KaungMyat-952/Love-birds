@@ -43,17 +43,17 @@
       max-width: 420px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       position: relative;
       z-index: 2;
     }
 
-    /* Header */
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 4px;
+      padding: 4px;
+      gap: 8px;
     }
 
     .brand {
@@ -61,21 +61,31 @@
       align-items: center;
       gap: 8px;
       font-weight: 700;
-      font-size: 1.15rem;
-      letter-spacing: 0.3px;
+      font-size: 1.1rem;
     }
 
-    .status-pill {
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
       background: var(--card);
       border: 1px solid var(--card-border);
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
       cursor: pointer;
+    }
+
+    .pill-btn.active {
+      color: #2ec4b6;
+      border-color: rgba(46, 196, 182, 0.45);
     }
 
     .dot {
@@ -83,7 +93,6 @@
       height: 8px;
       border-radius: 50%;
       background: #6c757d;
-      transition: background 0.3s ease, box-shadow 0.3s ease;
     }
 
     .dot.connected {
@@ -91,7 +100,6 @@
       box-shadow: 0 0 8px #2ec4b6;
     }
 
-    /* Setup Panel */
     .setup-card {
       background: var(--card);
       border: 1px solid var(--card-border);
@@ -152,24 +160,19 @@
       font-weight: 700;
       font-size: 0.98rem;
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.2s ease;
     }
 
     .primary-btn:active {
       transform: scale(0.97);
     }
 
-    /* Partner Status Hero Card */
     .partner-card {
       background: linear-gradient(145deg, rgba(255, 93, 143, 0.14), rgba(155, 93, 229, 0.12));
       border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(16px);
       border-radius: 28px;
-      padding: 24px 20px;
+      padding: 22px 20px;
       text-align: center;
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
 
     .partner-card.pulse {
@@ -187,18 +190,17 @@
       text-transform: uppercase;
       letter-spacing: 1.2px;
       color: var(--muted);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .partner-emoji {
-      font-size: 3.2rem;
+      font-size: 3.1rem;
       line-height: 1.1;
       margin-bottom: 8px;
-      display: inline-block;
     }
 
     .partner-message {
-      font-size: 1.3rem;
+      font-size: 1.28rem;
       font-weight: 700;
       margin-bottom: 6px;
     }
@@ -208,7 +210,6 @@
       color: var(--muted);
     }
 
-    /* 4 Tap Buttons Grid */
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -228,8 +229,6 @@
       gap: 10px;
       cursor: pointer;
       transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
-      position: relative;
-      overflow: hidden;
     }
 
     .tap-btn:active {
@@ -244,7 +243,6 @@
       font-size: 0.92rem;
       font-weight: 600;
       text-align: center;
-      line-height: 1.25;
     }
 
     .tap-btn[data-type="love"]:hover { border-color: rgba(255, 93, 143, 0.6); background: rgba(255, 93, 143, 0.14); }
@@ -252,7 +250,6 @@
     .tap-btn[data-type="wyd"]:hover { border-color: rgba(0, 187, 249, 0.6); background: rgba(0, 187, 249, 0.14); }
     .tap-btn[data-type="busy"]:hover { border-color: rgba(247, 184, 1, 0.6); background: rgba(247, 184, 1, 0.14); }
 
-    /* Recent Activity Log */
     .history-card {
       background: var(--card);
       border: 1px solid var(--card-border);
@@ -273,7 +270,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 130px;
+      max-height: 120px;
       overflow-y: auto;
     }
 
@@ -300,7 +297,6 @@
       display: none !important;
     }
 
-    /* Floating Emoji Animation */
     .floater {
       position: fixed;
       bottom: 15%;
@@ -315,7 +311,6 @@
       100% { transform: translateY(-260px) scale(1.35); opacity: 0; }
     }
 
-    /* Toast */
     .toast {
       position: fixed;
       bottom: 20px;
@@ -331,6 +326,7 @@
       opacity: 0;
       transition: opacity 0.25s ease;
       pointer-events: none;
+      white-space: nowrap;
     }
 
     .toast.show {
@@ -342,17 +338,19 @@
 
   <div class="app-container">
     <header>
-      <div class="brand">💞 Us • LDR Tap</div>
-      <div class="status-pill" id="roomBadge" title="Tap to change room">
-        <span class="dot" id="connDot"></span>
-        <span id="connText">Not Connected</span>
+      <div class="brand">💞 Us</div>
+      <div class="header-actions">
+        <button class="pill-btn" id="notifBtn" title="Enable phone notification alerts">🔔 Alerts Off</button>
+        <div class="pill-btn" id="roomBadge" title="Tap to change room">
+          <span class="dot" id="connDot"></span>
+          <span id="connText">Offline</span>
+        </div>
       </div>
     </header>
 
-    <!-- Setup Screen -->
     <section class="setup-card" id="setupView">
       <h2>Connect with Your Partner</h2>
-      <p>No chat clutter—just one-tap feelings. Enter your name and a shared secret Couple Code.</p>
+      <p>Enter your nickname and a shared secret Couple Code. Allow notifications so you never miss a tap.</p>
       <div class="input-group">
         <label for="myName">Your Nickname</label>
         <input type="text" id="myName" placeholder="e.g., Moe" maxlength="20" />
@@ -361,11 +359,10 @@
         <label for="roomCode">Secret Couple Code (Use the exact same code)</label>
         <input type="text" id="roomCode" placeholder="e.g., our-secret-space-306" maxlength="40" />
       </div>
-      <button class="primary-btn" id="connectBtn">Start Connecting</button>
+      <button class="primary-btn" id="connectBtn">Start Connecting & Enable Alerts</button>
     </section>
 
-    <!-- Main Tap Screen -->
-    <main id="mainView" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+    <main id="mainView" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
       <section class="partner-card" id="partnerCard">
         <div class="partner-label" id="partnerHeader">Waiting for partner's tap...</div>
         <div class="partner-emoji" id="partnerEmoji">✨</div>
@@ -412,6 +409,7 @@
     const myNameInput = document.getElementById('myName');
     const roomCodeInput = document.getElementById('roomCode');
     const connectBtn = document.getElementById('connectBtn');
+    const notifBtn = document.getElementById('notifBtn');
     const roomBadge = document.getElementById('roomBadge');
     const connDot = document.getElementById('connDot');
     const connText = document.getElementById('connText');
@@ -425,6 +423,7 @@
     const toastEl = document.getElementById('toast');
 
     let eventSource = null;
+    let initialLoadDone = false;
     let userState = {
       name: localStorage.getItem('ldr_name') || '',
       room: localStorage.getItem('ldr_room') || '',
@@ -437,7 +436,58 @@
     function showToast(text) {
       toastEl.textContent = text;
       toastEl.classList.add('show');
-      setTimeout(() => toastEl.classList.remove('show'), 2200);
+      setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function updateNotifUI() {
+      if (!('Notification' in window)) {
+        notifBtn.textContent = '🔕 Unsupported';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        notifBtn.textContent = '🔔 Alerts On';
+        notifBtn.classList.add('active');
+      } else if (Notification.permission === 'denied') {
+        notifBtn.textContent = '🔕 Blocked';
+        notifBtn.classList.remove('active');
+      } else {
+        notifBtn.textContent = '🔔 Enable Alerts';
+        notifBtn.classList.remove('active');
+      }
+    }
+
+    async function requestNotificationAccess() {
+      if (!('Notification' in window)) {
+        showToast('Browser does not support notifications');
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      updateNotifUI();
+      if (permission === 'granted') {
+        showToast('Phone notifications enabled!');
+        new Notification('💞 Us • Alerts Active', {
+          body: 'You will get a notification whenever your partner taps a button.'
+        });
+      } else {
+        showToast('Allow notifications in Chrome Site Settings');
+      }
+    }
+
+    function triggerSystemNotification(sender, emoji, text) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          const n = new Notification(`${emoji} ${sender}`, {
+            body: text,
+            tag: 'ldr-tap-alert',
+            renotify: true,
+            vibrate: [200, 100, 200]
+          });
+          n.onclick = () => {
+            window.focus();
+            n.close();
+          };
+        } catch (e) {}
+      }
     }
 
     function playSoftChime() {
@@ -450,7 +500,7 @@
           osc.type = 'sine';
           osc.frequency.setValueAtTime(freq, now + idx * 0.08);
           gain.gain.setValueAtTime(0.001, now + idx * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.08 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.08 + 0.03);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.45);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -477,6 +527,10 @@
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
     function addHistory(sender, emoji, text, ts) {
       historyItems.unshift({ sender, emoji, text, ts });
       if (historyItems.length > 15) historyItems.pop();
@@ -489,10 +543,6 @@
       `).join('');
     }
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
     function getTopicName(room) {
       const clean = room.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
       return `ldr-quicktap-v1-${clean}`;
@@ -500,6 +550,7 @@
 
     function connectRoom(name, room) {
       if (eventSource) eventSource.close();
+      initialLoadDone = false;
 
       userState.name = name.trim();
       userState.room = room.trim();
@@ -511,11 +562,11 @@
       connText.textContent = userState.room;
 
       const topic = getTopicName(userState.room);
-      // Fetch last cached message if any, then stream live
       eventSource = new EventSource(`https://ntfy.sh/${topic}/sse?since=12h`);
 
       eventSource.onopen = () => {
         connDot.classList.add('connected');
+        setTimeout(() => { initialLoadDone = true; }, 1200);
       };
 
       eventSource.onerror = () => {
@@ -530,7 +581,6 @@
 
           addHistory(payload.sender, payload.emoji, payload.text, payload.ts);
 
-          // If sent by partner (different clientId)
           if (payload.clientId !== userState.clientId) {
             partnerHeader.textContent = `${payload.sender} sent a tap`;
             partnerEmoji.textContent = payload.emoji;
@@ -541,9 +591,13 @@
             void partnerCard.offsetWidth;
             partnerCard.classList.add('pulse');
 
-            spawnFloatingEmojis(payload.emoji);
-            playSoftChime();
-            if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+            // Only notify on live incoming taps (not old history replay)
+            if (initialLoadDone || (Date.now() - payload.ts < 15000)) {
+              spawnFloatingEmojis(payload.emoji);
+              playSoftChime();
+              triggerSystemNotification(payload.sender, payload.emoji, payload.text);
+              if (navigator.vibrate) navigator.vibrate([150, 70, 150]);
+            }
           }
         } catch (err) {}
       };
@@ -573,21 +627,23 @@
       }
     }
 
-    // Event Listeners
-    connectBtn.addEventListener('click', () => {
+    connectBtn.addEventListener('click', async () => {
       const name = myNameInput.value.trim();
       const room = roomCodeInput.value.trim();
       if (!name || !room) {
         showToast('Enter both your name and Couple Code');
         return;
       }
+      await requestNotificationAccess();
       connectRoom(name, room);
     });
+
+    notifBtn.addEventListener('click', requestNotificationAccess);
 
     roomBadge.addEventListener('click', () => {
       if (eventSource) eventSource.close();
       connDot.classList.remove('connected');
-      connText.textContent = 'Not Connected';
+      connText.textContent = 'Offline';
       mainView.classList.add('hidden');
       setupView.classList.remove('hidden');
     });
@@ -598,7 +654,8 @@
       });
     });
 
-    // Auto-reconnect if saved
+    updateNotifUI();
+
     if (userState.name && userState.room) {
       myNameInput.value = userState.name;
       roomCodeInput.value = userState.room;
