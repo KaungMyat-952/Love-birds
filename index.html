@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0c1d" />
+  <title>Us • Quick Tap for LDR</title>
+  <style>
+    :root {
+      --bg-1: #0f0c1d;
+      --bg-2: #1c1535;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text: #f8f7fc;
+      --muted: #a69ec4;
+      --pink: #ff5d8f;
+      --purple: #9b5de5;
+      --blue: #00bbf9;
+      --amber: #f7b801;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #2a1b4e, var(--bg-1) 60%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.3px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6c757d;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .dot.connected {
+      background: #2ec4b6;
+      box-shadow: 0 0 8px #2ec4b6;
+    }
+
+    /* Setup Panel */
+    .setup-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(16px);
+      border-radius: 24px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setup-card h2 {
+      font-size: 1.25rem;
+      text-align: center;
+    }
+
+    .setup-card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding-left: 4px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--pink);
+    }
+
+    .primary-btn {
+      margin-top: 4px;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: white;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Partner Status Hero Card */
+    .partner-card {
+      background: linear-gradient(145deg, rgba(255, 93, 143, 0.14), rgba(155, 93, 229, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(16px);
+      border-radius: 28px;
+      padding: 24px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .partner-card.pulse {
+      animation: cardPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.03); box-shadow: 0 0 32px rgba(255, 93, 143, 0.35); }
+      100% { transform: scale(1); }
+    }
+
+    .partner-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .partner-emoji {
+      font-size: 3.2rem;
+      line-height: 1.1;
+      margin-bottom: 8px;
+      display: inline-block;
+    }
+
+    .partner-message {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .partner-time {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* 4 Tap Buttons Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .tap-btn {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 20px 14px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tap-btn:active {
+      transform: scale(0.94);
+    }
+
+    .tap-btn .emoji {
+      font-size: 2.1rem;
+    }
+
+    .tap-btn .label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .tap-btn[data-type="love"]:hover { border-color: rgba(255, 93, 143, 0.6); background: rgba(255, 93, 143, 0.14); }
+    .tap-btn[data-type="thinking"]:hover { border-color: rgba(155, 93, 229, 0.6); background: rgba(155, 93, 229, 0.14); }
+    .tap-btn[data-type="wyd"]:hover { border-color: rgba(0, 187, 249, 0.6); background: rgba(0, 187, 249, 0.14); }
+    .tap-btn[data-type="busy"]:hover { border-color: rgba(247, 184, 1, 0.6); background: rgba(247, 184, 1, 0.14); }
+
+    /* Recent Activity Log */
+    .history-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 14px 16px;
+    }
+
+    .history-title {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .history-time {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Floating Emoji Animation */
+    .floater {
+      position: fixed;
+      bottom: 15%;
+      font-size: 2rem;
+      pointer-events: none;
+      z-index: 99;
+      animation: floatUp 1.8s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 1; }
+      100% { transform: translateY(-260px) scale(1.35); opacity: 0; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(25, 20, 45, 0.95);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header>
+      <div class="brand">💞 Us • LDR Tap</div>
+      <div class="status-pill" id="roomBadge" title="Tap to change room">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">Not Connected</span>
+      </div>
+    </header>
+
+    <!-- Setup Screen -->
+    <section class="setup-card" id="setupView">
+      <h2>Connect with Your Partner</h2>
+      <p>No chat clutter—just one-tap feelings. Enter your name and a shared secret Couple Code.</p>
+      <div class="input-group">
+        <label for="myName">Your Nickname</label>
+        <input type="text" id="myName" placeholder="e.g., Moe" maxlength="20" />
+      </div>
+      <div class="input-group">
+        <label for="roomCode">Secret Couple Code (Use the exact same code)</label>
+        <input type="text" id="roomCode" placeholder="e.g., our-secret-space-306" maxlength="40" />
+      </div>
+      <button class="primary-btn" id="connectBtn">Start Connecting</button>
+    </section>
+
+    <!-- Main Tap Screen -->
+    <main id="mainView" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+      <section class="partner-card" id="partnerCard">
+        <div class="partner-label" id="partnerHeader">Waiting for partner's tap...</div>
+        <div class="partner-emoji" id="partnerEmoji">✨</div>
+        <div class="partner-message" id="partnerMsg">Tap a button below to send love</div>
+        <div class="partner-time" id="partnerTime">Connected & listening live</div>
+      </section>
+
+      <section class="grid">
+        <button class="tap-btn" data-type="love" data-emoji="❤️" data-text="Love you">
+          <span class="emoji">❤️</span>
+          <span class="label">Love you</span>
+        </button>
+
+        <button class="tap-btn" data-type="thinking" data-emoji="💭" data-text="Thinking about you">
+          <span class="emoji">💭</span>
+          <span class="label">Thinking about you</span>
+        </button>
+
+        <button class="tap-btn" data-type="wyd" data-emoji="👀" data-text="What are you doing?">
+          <span class="emoji">👀</span>
+          <span class="label">What are you doing</span>
+        </button>
+
+        <button class="tap-btn" data-type="busy" data-emoji="⏳" data-text="I am busy right now">
+          <span class="emoji">⏳</span>
+          <span class="label">I am busy</span>
+        </button>
+      </section>
+
+      <section class="history-card">
+        <div class="history-title">Recent Taps</div>
+        <ul class="history-list" id="historyList">
+          <li class="history-item"><span style="color: var(--muted);">No taps yet today</span></li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const setupView = document.getElementById('setupView');
+    const mainView = document.getElementById('mainView');
+    const myNameInput = document.getElementById('myName');
+    const roomCodeInput = document.getElementById('roomCode');
+    const connectBtn = document.getElementById('connectBtn');
+    const roomBadge = document.getElementById('roomBadge');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+
+    const partnerCard = document.getElementById('partnerCard');
+    const partnerHeader = document.getElementById('partnerHeader');
+    const partnerEmoji = document.getElementById('partnerEmoji');
+    const partnerMsg = document.getElementById('partnerMsg');
+    const partnerTime = document.getElementById('partnerTime');
+    const historyList = document.getElementById('historyList');
+    const toastEl = document.getElementById('toast');
+
+    let eventSource = null;
+    let userState = {
+      name: localStorage.getItem('ldr_name') || '',
+      room: localStorage.getItem('ldr_room') || '',
+      clientId: localStorage.getItem('ldr_cid') || Math.random().toString(36).slice(2, 10)
+    };
+    localStorage.setItem('ldr_cid', userState.clientId);
+
+    let historyItems = [];
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function playSoftChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.08 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.5);
+        });
+      } catch (e) {}
+    }
+
+    function spawnFloatingEmojis(emoji) {
+      for (let i = 0; i < 6; i++) {
+        const el = document.createElement('div');
+        el.className = 'floater';
+        el.textContent = emoji;
+        el.style.left = (20 + Math.random() * 60) + '%';
+        el.style.animationDelay = (i * 0.1) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2000);
+      }
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addHistory(sender, emoji, text, ts) {
+      historyItems.unshift({ sender, emoji, text, ts });
+      if (historyItems.length > 15) historyItems.pop();
+
+      historyList.innerHTML = historyItems.map(item => `
+        <li class="history-item">
+          <span><strong>${escapeHtml(item.sender)}</strong>: ${item.emoji} ${escapeHtml(item.text)}</span>
+          <span class="history-time">${formatTime(item.ts)}</span>
+        </li>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function getTopicName(room) {
+      const clean = room.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+      return `ldr-quicktap-v1-${clean}`;
+    }
+
+    function connectRoom(name, room) {
+      if (eventSource) eventSource.close();
+
+      userState.name = name.trim();
+      userState.room = room.trim();
+      localStorage.setItem('ldr_name', userState.name);
+      localStorage.setItem('ldr_room', userState.room);
+
+      setupView.classList.add('hidden');
+      mainView.classList.remove('hidden');
+      connText.textContent = userState.room;
+
+      const topic = getTopicName(userState.room);
+      // Fetch last cached message if any, then stream live
+      eventSource = new EventSource(`https://ntfy.sh/${topic}/sse?since=12h`);
+
+      eventSource.onopen = () => {
+        connDot.classList.add('connected');
+      };
+
+      eventSource.onerror = () => {
+        connDot.classList.remove('connected');
+      };
+
+      eventSource.onmessage = (event) => {
+        try {
+          const packet = JSON.parse(event.data);
+          if (!packet.message) return;
+          const payload = JSON.parse(packet.message);
+
+          addHistory(payload.sender, payload.emoji, payload.text, payload.ts);
+
+          // If sent by partner (different clientId)
+          if (payload.clientId !== userState.clientId) {
+            partnerHeader.textContent = `${payload.sender} sent a tap`;
+            partnerEmoji.textContent = payload.emoji;
+            partnerMsg.textContent = payload.text;
+            partnerTime.textContent = `Received at ${formatTime(payload.ts)}`;
+
+            partnerCard.classList.remove('pulse');
+            void partnerCard.offsetWidth;
+            partnerCard.classList.add('pulse');
+
+            spawnFloatingEmojis(payload.emoji);
+            playSoftChime();
+            if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+          }
+        } catch (err) {}
+      };
+    }
+
+    async function sendTap(emoji, text) {
+      const topic = getTopicName(userState.room);
+      const payload = {
+        clientId: userState.clientId,
+        sender: userState.name,
+        emoji,
+        text,
+        ts: Date.now()
+      };
+
+      spawnFloatingEmojis(emoji);
+      if (navigator.vibrate) navigator.vibrate(45);
+      showToast(`Sent "${text}" ${emoji}`);
+
+      try {
+        await fetch(`https://ntfy.sh/${topic}`, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        showToast('Network error — check internet');
+      }
+    }
+
+    // Event Listeners
+    connectBtn.addEventListener('click', () => {
+      const name = myNameInput.value.trim();
+      const room = roomCodeInput.value.trim();
+      if (!name || !room) {
+        showToast('Enter both your name and Couple Code');
+        return;
+      }
+      connectRoom(name, room);
+    });
+
+    roomBadge.addEventListener('click', () => {
+      if (eventSource) eventSource.close();
+      connDot.classList.remove('connected');
+      connText.textContent = 'Not Connected';
+      mainView.classList.add('hidden');
+      setupView.classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.tap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sendTap(btn.dataset.emoji, btn.dataset.text);
+      });
+    });
+
+    // Auto-reconnect if saved
+    if (userState.name && userState.room) {
+      myNameInput.value = userState.name;
+      roomCodeInput.value = userState.room;
+      connectRoom(userState.name, userState.room);
+    }
+  </script>
+</body>
+</html>
