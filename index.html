@@ -15,8 +15,6 @@
       --muted: #a69ec4;
       --pink: #ff5d8f;
       --purple: #9b5de5;
-      --blue: #00bbf9;
-      --amber: #f7b801;
     }
 
     * {
@@ -164,6 +162,12 @@
 
     .primary-btn:active {
       transform: scale(0.97);
+    }
+
+    #mainView {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .partner-card {
@@ -362,7 +366,7 @@
       <button class="primary-btn" id="connectBtn">Start Connecting & Enable Alerts</button>
     </section>
 
-    <main id="mainView" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+    <main id="mainView" class="hidden">
       <section class="partner-card" id="partnerCard">
         <div class="partner-label" id="partnerHeader">Waiting for partner's tap...</div>
         <div class="partner-emoji" id="partnerEmoji">✨</div>
@@ -461,15 +465,19 @@
         showToast('Browser does not support notifications');
         return;
       }
-      const permission = await Notification.requestPermission();
-      updateNotifUI();
-      if (permission === 'granted') {
-        showToast('Phone notifications enabled!');
-        new Notification('💞 Us • Alerts Active', {
-          body: 'You will get a notification whenever your partner taps a button.'
-        });
-      } else {
-        showToast('Allow notifications in Chrome Site Settings');
+      try {
+        const permission = await Notification.requestPermission();
+        updateNotifUI();
+        if (permission === 'granted') {
+          showToast('Phone notifications enabled!');
+          new Notification('💞 Us • Alerts Active', {
+            body: 'You will get a notification whenever your partner taps a button.'
+          });
+        } else {
+          showToast('Allow notifications in Chrome Site Settings');
+        }
+      } catch (e) {
+        updateNotifUI();
       }
     }
 
@@ -560,6 +568,7 @@
       setupView.classList.add('hidden');
       mainView.classList.remove('hidden');
       connText.textContent = userState.room;
+      connDot.classList.remove('connected');
 
       const topic = getTopicName(userState.room);
       eventSource = new EventSource(`https://ntfy.sh/${topic}/sse?since=12h`);
@@ -591,7 +600,6 @@
             void partnerCard.offsetWidth;
             partnerCard.classList.add('pulse');
 
-            // Only notify on live incoming taps (not old history replay)
             if (initialLoadDone || (Date.now() - payload.ts < 15000)) {
               spawnFloatingEmojis(payload.emoji);
               playSoftChime();
@@ -627,15 +635,15 @@
       }
     }
 
-    connectBtn.addEventListener('click', async () => {
+    connectBtn.addEventListener('click', () => {
       const name = myNameInput.value.trim();
       const room = roomCodeInput.value.trim();
       if (!name || !room) {
         showToast('Enter both your name and Couple Code');
         return;
       }
-      await requestNotificationAccess();
       connectRoom(name, room);
+      requestNotificationAccess();
     });
 
     notifBtn.addEventListener('click', requestNotificationAccess);
