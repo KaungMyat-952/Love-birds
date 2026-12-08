@@ -207,6 +207,7 @@
       font-size: 1.28rem;
       font-weight: 700;
       margin-bottom: 6px;
+      word-break: break-word;
     }
 
     .partner-time {
@@ -224,13 +225,13 @@
       background: var(--card);
       border: 1px solid var(--card-border);
       border-radius: 22px;
-      padding: 20px 14px;
+      padding: 18px 14px;
       color: var(--text);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       cursor: pointer;
       transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
     }
@@ -240,11 +241,11 @@
     }
 
     .tap-btn .emoji {
-      font-size: 2.1rem;
+      font-size: 2rem;
     }
 
     .tap-btn .label {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       text-align: center;
     }
@@ -253,6 +254,41 @@
     .tap-btn[data-type="thinking"]:hover { border-color: rgba(155, 93, 229, 0.6); background: rgba(155, 93, 229, 0.14); }
     .tap-btn[data-type="wyd"]:hover { border-color: rgba(0, 187, 249, 0.6); background: rgba(0, 187, 249, 0.14); }
     .tap-btn[data-type="busy"]:hover { border-color: rgba(247, 184, 1, 0.6); background: rgba(247, 184, 1, 0.14); }
+
+    /* Custom Note Input Bar */
+    .custom-note-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 6px;
+    }
+
+    .custom-note-form input {
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      flex: 1;
+    }
+
+    .send-note-btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: white;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .send-note-btn:active {
+      transform: scale(0.95);
+    }
 
     .history-card {
       background: var(--card);
@@ -281,10 +317,12 @@
     .history-item {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+      gap: 8px;
       font-size: 0.84rem;
       padding-bottom: 6px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      word-break: break-word;
     }
 
     .history-item:last-child {
@@ -295,6 +333,7 @@
     .history-time {
       font-size: 0.75rem;
       color: var(--muted);
+      white-space: nowrap;
     }
 
     .hidden {
@@ -396,6 +435,11 @@
         </button>
       </section>
 
+      <form class="custom-note-form" id="customNoteForm">
+        <input type="text" id="customNoteInput" placeholder="Write a quick note..." maxlength="120" autocomplete="off" />
+        <button type="submit" class="send-note-btn">Send 💬</button>
+      </form>
+
       <section class="history-card">
         <div class="history-title">Recent Taps</div>
         <ul class="history-list" id="historyList">
@@ -409,26 +453,9 @@
 
   <script>
     if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
-      
-        async function showSwOrWindowNotif(title, body) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      try {
-        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) {
-            await reg.showNotification(title, {
-              body,
-              tag: 'ldr-tap-alert-' + Date.now(),
-              vibrate: [200, 100, 200]
-            });
-            return;
-          }
-        }
-      } catch (e) {}
-      new Notification(title, { body, tag: 'ldr-tap-alert-' + Date.now() });
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
     const setupView = document.getElementById('setupView');
     const mainView = document.getElementById('mainView');
     const myNameInput = document.getElementById('myName');
@@ -446,6 +473,9 @@
     const partnerTime = document.getElementById('partnerTime');
     const historyList = document.getElementById('historyList');
     const toastEl = document.getElementById('toast');
+
+    const customNoteForm = document.getElementById('customNoteForm');
+    const customNoteInput = document.getElementById('customNoteInput');
 
     let eventSource = null;
     let initialLoadDone = false;
@@ -491,9 +521,7 @@
         updateNotifUI();
         if (permission === 'granted') {
           showToast('Phone notifications enabled!');
-          new Notification('💞 Us • Alerts Active', {
-            body: 'You will get a notification whenever your partner taps a button.'
-          });
+          showSwOrWindowNotif('💞 Us • Alerts Active', 'You will get an alert whenever your partner sends a tap or note.');
         } else {
           showToast('Allow notifications in Chrome Site Settings');
         }
@@ -502,21 +530,22 @@
       }
     }
 
-    function triggerSystemNotification(sender, emoji, text) {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          const n = new Notification(`${emoji} ${sender}`, {
-            body: text,
-            tag: 'ldr-tap-alert',
-            renotify: true,
-            vibrate: [200, 100, 200]
-          });
-          n.onclick = () => {
-            window.focus();
-            n.close();
-          };
-        } catch (e) {}
-      }
+    async function showSwOrWindowNotif(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.showNotification(title, {
+              body,
+              tag: 'ldr-tap-alert-' + Date.now(),
+              vibrate: [200, 100, 200]
+            });
+            return;
+          }
+        }
+      } catch (e) {}
+      new Notification(title, { body, tag: 'ldr-tap-alert-' + Date.now() });
     }
 
     function playSoftChime() {
@@ -612,7 +641,7 @@
           addHistory(payload.sender, payload.emoji, payload.text, payload.ts);
 
           if (payload.clientId !== userState.clientId) {
-            partnerHeader.textContent = `${payload.sender} sent a tap`;
+            partnerHeader.textContent = `${payload.sender} sent`;
             partnerEmoji.textContent = payload.emoji;
             partnerMsg.textContent = payload.text;
             partnerTime.textContent = `Received at ${formatTime(payload.ts)}`;
@@ -624,7 +653,7 @@
             if (initialLoadDone || (Date.now() - payload.ts < 15000)) {
               spawnFloatingEmojis(payload.emoji);
               playSoftChime();
-              triggerSystemNotification(payload.sender, payload.emoji, payload.text);
+              showSwOrWindowNotif(`${payload.emoji} ${payload.sender}`, payload.text);
               if (navigator.vibrate) navigator.vibrate([150, 70, 150]);
             }
           }
@@ -681,6 +710,14 @@
       btn.addEventListener('click', () => {
         sendTap(btn.dataset.emoji, btn.dataset.text);
       });
+    });
+
+    customNoteForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const note = customNoteInput.value.trim();
+      if (!note) return;
+      customNoteInput.value = '';
+      sendTap('💬', note);
     });
 
     updateNotifUI();
