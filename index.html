@@ -821,9 +821,16 @@
     });
 
     if (openMapBtn) {
-      openMapBtn.addEventListener('click', () => {
-        showToast('Snap Map coming soon');
-      });
+      <a href="./map.html" class="snap-map-btn" id="openMapBtn">
+      <div class="snap-map-left">
+        <div class="snap-pin-badge">📍</div>
+        <div class="snap-map-info">
+          <span class="snap-map-title">Snap Map • Our Locations</span>
+          <span class="snap-map-sub" id="mapPreviewSub">Tap to view both phones on map</span>
+        </div>
+  </div>
+  <span class="snap-arrow">Open ↗</span>
+</a>
     }
 
     updateNotifUI();
