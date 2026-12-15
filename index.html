@@ -384,6 +384,76 @@
       font-size: 0.92rem;
       line-height: 1.15;
     }
+    /* Snapchat-Style Location Card */
+    .snap-map-btn {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(255, 252, 0, 0.14), rgba(0, 187, 249, 0.16));
+      border: 1px solid rgba(255, 252, 0, 0.35);
+      border-radius: 20px;
+      padding: 14px 16px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .snap-map-btn:active {
+      transform: scale(0.97);
+    }
+
+    .snap-map-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .snap-pin-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fffc00, #ff9f1c);
+      color: #0f0c1d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      box-shadow: 0 0 16px rgba(255, 252, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .snap-map-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .snap-map-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .snap-map-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .snap-arrow {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fffc00;
+      background: rgba(255, 252, 0, 0.12);
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -455,12 +525,24 @@
           <li class="history-item"><span style="color: var(--muted);">No taps yet today</span></li>
         </ul>
       </section>
+      <a href="./map.html" class="snap-map-btn" id="openMapBtn">
+        <div class="snap-map-left">
+          <div class="snap-pin-badge">📍</div>
+          <div class="snap-map-info">
+            <span class="snap-map-title">Snap Map • Our Locations</span>
+            <span class="snap-map-sub" id="mapPreviewSub">Tap to view both phones on map</span>
+          </div>
+        </div>
+        <span class="snap-arrow">Open ↗</span>
+      </a>
+
+      <form class="custom-note-form" id="customNoteForm">
     </main>
   </div>
 
   <div class="toast" id="toast"></div>
 
-  <script>
+ <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -482,6 +564,7 @@
     const partnerTime = document.getElementById('partnerTime');
     const historyList = document.getElementById('historyList');
     const toastEl = document.getElementById('toast');
+    const mapPreviewSub = document.getElementById('mapPreviewSub');
 
     const customNoteForm = document.getElementById('customNoteForm');
     const customNoteInput = document.getElementById('customNoteInput');
@@ -650,6 +733,14 @@
           addHistory(payload.sender, payload.emoji, payload.text, payload.ts);
 
           if (payload.clientId !== userState.clientId) {
+            // Optional Live Subtitle Update for location packets
+            if (payload.type === 'location') {
+              if (mapPreviewSub) {
+                mapPreviewSub.textContent = `📍 ${payload.sender} updated at ${formatTime(payload.ts)}`;
+              }
+              return;
+            }
+
             partnerHeader.textContent = `${payload.sender} sent`;
             partnerEmoji.textContent = payload.emoji;
             partnerMsg.textContent = payload.text;
