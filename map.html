@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0c1d" />
+  <title>Snap Map • Shwe ❤️ Aung</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-1: #0f0c1d;
+      --bg-2: #1c1535;
+      --card: rgba(18, 14, 34, 0.88);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --text: #f8f7fc;
+      --muted: #a69ec4;
+      --pink: #ff5d8f;
+      --purple: #9b5de5;
+      --snap: #fffc00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-1);
+      color: var(--text);
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .leaflet-tile-pane {
+      filter: brightness(0.86) contrast(1.08) saturate(1.1);
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-bar > * {
+      pointer-events: auto;
+    }
+
+    .glass-pill {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(16px);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6c757d;
+    }
+
+    .dot.connected {
+      background: #2ec4b6;
+      box-shadow: 0 0 8px #2ec4b6;
+    }
+
+    .avatar-pin-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(-10px);
+    }
+
+    .avatar-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #fff;
+      border: 3px solid #fff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .avatar-circle.me {
+      background: linear-gradient(135deg, #00bbf9, #9b5de5);
+    }
+
+    .avatar-circle.partner {
+      background: linear-gradient(135deg, #ff5d8f, #ff9f1c);
+    }
+
+    .avatar-pulse {
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      opacity: 0.65;
+      animation: ringPulse 2s infinite ease-out;
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+
+    .avatar-tag {
+      margin-top: 4px;
+      background: rgba(15, 12, 29, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .bottom-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 14px;
+      right: 14px;
+      max-width: 440px;
+      margin: 0 auto;
+      z-index: 1000;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      border-radius: 24px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .distance-pill {
+      background: rgba(255, 252, 0, 0.14);
+      color: var(--snap);
+      border: 1px solid rgba(255, 252, 0, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+
+    .users-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .user-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .user-chip strong {
+      display: block;
+      font-size: 0.84rem;
+      margin-bottom: 2px;
+    }
+
+    .user-chip span {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-secondary.live-on {
+      border-color: #2ec4b6;
+      color: #2ec4b6;
+      background: rgba(46, 196, 182, 0.14);
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 12, 29, 0.95);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      z-index: 1100;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <a href="./index.html" class="glass-pill">← Back</a>
+    <button class="glass-pill" id="fitBothBtn">🗺️ Fit Both</button>
+    <div class="glass-pill">
+      <span class="dot" id="connDot"></span>
+      <span id="roomLabel">Connecting...</span>
+    </div>
+  </div>
+
+  <div id="map"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="bottom-dock">
+    <div class="status-row">
+      <span style="color:var(--muted); font-weight:600;">LIVE SNAP MAP</span>
+      <span class="distance-pill" id="distanceBadge">Waiting for both pins</span>
+    </div>
+
+    <div class="users-summary">
+      <div class="user-chip" id="myChip">
+        <strong id="myChipName">You</strong>
+        <span id="myChipTime">Tap Share below</span>
+      </div>
+      <div class="user-chip" id="partnerChip">
+        <strong id="partnerChipName">Partner</strong>
+        <span id="partnerChipTime">No pin yet</span>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-primary" id="shareNowBtn">📍 Share My Location</button>
+      <button class="btn-secondary" id="liveToggleBtn">🔄 Auto: Off</button>
+      <button class="btn-secondary" id="askBtn">🙋 Ask</button>
+    </div>
+  </div>
+
+  <script>
+    const userState = {
+      name: localStorage.getItem('ldr_name') || '',
+      room: localStorage.getItem('ldr_room') || '',
+      clientId: localStorage.getItem('ldr_cid') || ''
+    };
+
+    if (!userState.name || !userState.room) {
+      window.location.href = './index.html';
+    }
+
+    document.getElementById('roomLabel').textContent = userState.room;
+    document.getElementById('myChipName').textContent = `${userState.name} (You)`;
+
+    const toastEl = document.getElementById('toast');
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function formatTime(ts) {
+      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    const map = L.map('map', { zoomControl: false }).setView([21.9588, 96.0891], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    let markers = { me: null, partner: null };
+    let coords = { me: null, partner: null };
+    let liveInterval = null;
+
+    function createAvatarIcon(nickname, isMe) {
+      const emoji = isMe ? '🧑' : '💖';
+      const roleClass = isMe ? 'me' : 'partner';
+      const pulseColor = isMe ? '#00bbf9' : '#ff5d8f';
+      return L.divIcon({
+        className: '',
+        iconSize: [90, 74],
+        iconAnchor: [45, 52],
+        html: `
+          <div class="avatar-pin-wrap">
+            <div class="avatar-circle ${roleClass}">
+              <span class="avatar-pulse" style="color:${pulseColor}"></span>
+              ${emoji}
+            </div>
+            <div class="avatar-tag">${escapeHtml(nickname)}</div>
+          </div>
+        `
+      });
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1
