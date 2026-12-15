@@ -535,7 +535,6 @@
         </div>
         <span class="snap-arrow">Soon</span>
       </button>
-      <form class="custom-note-form" id="customNoteForm">
     </main>
   </div>
 
@@ -584,7 +583,6 @@
       toastEl.classList.add('show');
       setTimeout(() => toastEl.classList.remove('show'), 2400);
     }
-
     function updateNotifUI() {
       if (!('Notification' in window)) {
         notifBtn.textContent = '🔕 Unsupported';
@@ -609,6 +607,12 @@
       }
       try {
         const permission = await Notification.requestPermission();
+        const openMapBtn = document.getElementById('openMapBtn');
+        if (openMapBtn) {
+          openMapBtn.addEventListener('click', () => {
+          showToast('Snap Map coming soon');
+          });
+        }
         updateNotifUI();
         if (permission === 'granted') {
           showToast('Phone notifications enabled!');
