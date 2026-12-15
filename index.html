@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f0c1d" />
+  <meta name="theme-color" content="#faf6f3" />
   <title>Us • Quick Tap for LDR</title>
   <style>
     :root {
-      --bg-1: #0f0c1d;
-      --bg-2: #1c1535;
-      --card: rgba(255, 255, 255, 0.06);
-      --card-border: rgba(255, 255, 255, 0.12);
-      --text: #f8f7fc;
-      --muted: #a69ec4;
-      --pink: #ff5d8f;
-      --purple: #9b5de5;
+      --bg-1: #faf6f3;
+      --bg-2: #f4ece6;
+      --card: rgba(255, 255, 255, 0.74);
+      --card-border: rgba(168, 104, 112, 0.16);
+      --text: #2b2123;
+      --muted: #7c6a6d;
+      --rose: #c76372;
+      --blush: #e39a8c;
+      --soft-wash: rgba(199, 99, 114, 0.08);
     }
 
     * {
@@ -26,7 +27,7 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at top right, #2a1b4e, var(--bg-1) 60%);
+      background: radial-gradient(circle at top right, #f7e6e2, var(--bg-1) 62%);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
@@ -56,10 +57,12 @@
 
     .brand {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: center;
       font-weight: 700;
-      font-size: 1.1rem;
+      font-size: 0.92rem;
+      line-height: 1.15;
     }
 
     .header-actions {
@@ -82,31 +85,33 @@
     }
 
     .pill-btn.active {
-      color: #2ec4b6;
-      border-color: rgba(46, 196, 182, 0.45);
+      color: #3d7a68;
+      border-color: rgba(61, 122, 104, 0.35);
+      background: rgba(61, 122, 104, 0.08);
     }
 
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #6c757d;
+      background: #b8aba8;
     }
 
     .dot.connected {
-      background: #2ec4b6;
-      box-shadow: 0 0 8px #2ec4b6;
+      background: #3d7a68;
+      box-shadow: none;
     }
 
     .setup-card {
       background: var(--card);
       border: 1px solid var(--card-border);
-      backdrop-filter: blur(16px);
-      border-radius: 24px;
+      backdrop-filter: blur(12px);
+      border-radius: 22px;
       padding: 24px 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
+      box-shadow: 0 6px 24px rgba(92, 56, 60, 0.05);
     }
 
     .setup-card h2 {
@@ -138,14 +143,14 @@
       padding: 13px 15px;
       border-radius: 14px;
       border: 1px solid var(--card-border);
-      background: rgba(0, 0, 0, 0.28);
+      background: rgba(255, 255, 255, 0.85);
       color: var(--text);
       font-size: 0.95rem;
       outline: none;
     }
 
     input:focus {
-      border-color: var(--pink);
+      border-color: var(--rose);
     }
 
     .primary-btn {
@@ -153,9 +158,9 @@
       padding: 14px;
       border: none;
       border-radius: 14px;
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      color: white;
-      font-weight: 700;
+      background: linear-gradient(135deg, var(--rose), var(--blush));
+      color: #fffdfb;
+      font-weight: 600;
       font-size: 0.98rem;
       cursor: pointer;
     }
@@ -171,12 +176,13 @@
     }
 
     .partner-card {
-      background: linear-gradient(145deg, rgba(255, 93, 143, 0.14), rgba(155, 93, 229, 0.12));
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(16px);
-      border-radius: 28px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(246, 226, 222, 0.78));
+      border: 1px solid rgba(199, 99, 114, 0.22);
+      backdrop-filter: blur(12px);
+      border-radius: 26px;
       padding: 22px 20px;
       text-align: center;
+      box-shadow: 0 8px 26px rgba(130, 74, 80, 0.07);
     }
 
     .partner-card.pulse {
@@ -185,7 +191,7 @@
 
     @keyframes cardPop {
       0% { transform: scale(1); }
-      40% { transform: scale(1.03); box-shadow: 0 0 32px rgba(255, 93, 143, 0.35); }
+      40% { transform: scale(1.03); box-shadow: 0 8px 28px rgba(199, 99, 114, 0.18); }
       100% { transform: scale(1); }
     }
 
@@ -224,7 +230,7 @@
     .tap-btn {
       background: var(--card);
       border: 1px solid var(--card-border);
-      border-radius: 22px;
+      border-radius: 20px;
       padding: 18px 14px;
       color: var(--text);
       display: flex;
@@ -233,6 +239,7 @@
       justify-content: center;
       gap: 8px;
       cursor: pointer;
+      box-shadow: 0 4px 16px rgba(92, 56, 60, 0.04);
       transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
     }
 
@@ -250,12 +257,11 @@
       text-align: center;
     }
 
-    .tap-btn[data-type="love"]:hover { border-color: rgba(255, 93, 143, 0.6); background: rgba(255, 93, 143, 0.14); }
-    .tap-btn[data-type="thinking"]:hover { border-color: rgba(155, 93, 229, 0.6); background: rgba(155, 93, 229, 0.14); }
-    .tap-btn[data-type="wyd"]:hover { border-color: rgba(0, 187, 249, 0.6); background: rgba(0, 187, 249, 0.14); }
-    .tap-btn[data-type="busy"]:hover { border-color: rgba(247, 184, 1, 0.6); background: rgba(247, 184, 1, 0.14); }
+    .tap-btn:hover {
+      border-color: rgba(199, 99, 114, 0.42);
+      background: rgba(255, 255, 255, 0.95);
+    }
 
-    /* Custom Note Input Bar */
     .custom-note-form {
       display: flex;
       gap: 8px;
@@ -264,6 +270,7 @@
       border: 1px solid var(--card-border);
       border-radius: 18px;
       padding: 6px;
+      box-shadow: 0 4px 16px rgba(92, 56, 60, 0.04);
     }
 
     .custom-note-form input {
@@ -278,9 +285,9 @@
       padding: 10px 16px;
       border: none;
       border-radius: 13px;
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      color: white;
-      font-weight: 700;
+      background: linear-gradient(135deg, var(--rose), var(--blush));
+      color: #fffdfb;
+      font-weight: 600;
       font-size: 0.88rem;
       cursor: pointer;
       white-space: nowrap;
@@ -295,6 +302,7 @@
       border: 1px solid var(--card-border);
       border-radius: 20px;
       padding: 14px 16px;
+      box-shadow: 0 6px 24px rgba(92, 56, 60, 0.05);
     }
 
     .history-title {
@@ -321,7 +329,7 @@
       gap: 8px;
       font-size: 0.84rem;
       padding-bottom: 6px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(168, 104, 112, 0.1);
       word-break: break-word;
     }
 
@@ -359,9 +367,9 @@
       bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(25, 20, 45, 0.95);
-      border: 1px solid var(--card-border);
-      color: var(--text);
+      background: #2b2123;
+      color: #faf6f3;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       padding: 10px 18px;
       border-radius: 999px;
       font-size: 0.84rem;
@@ -375,20 +383,11 @@
     .toast.show {
       opacity: 1;
     }
-    .brand {
-      display: flex;
-      flex-direction: column;
-      align-items: left;
-      text-align: center;
-      font-weight: 700;
-      font-size: 0.92rem;
-      line-height: 1.15;
-    }
-    /* Snapchat-Style Location Card */
+
     .snap-map-btn {
       width: 100%;
-      background: linear-gradient(135deg, rgba(255, 252, 0, 0.14), rgba(0, 187, 249, 0.16));
-      border: 1px solid rgba(255, 252, 0, 0.35);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(244, 224, 219, 0.84));
+      border: 1px solid rgba(199, 99, 114, 0.24);
       border-radius: 20px;
       padding: 14px 16px;
       color: var(--text);
@@ -398,6 +397,7 @@
       gap: 12px;
       cursor: pointer;
       text-decoration: none;
+      box-shadow: 0 4px 18px rgba(92, 56, 60, 0.05);
       transition: transform 0.12s ease, border-color 0.2s ease;
     }
 
@@ -415,13 +415,14 @@
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #fffc00, #ff9f1c);
-      color: #0f0c1d;
+      background: rgba(199, 99, 114, 0.14);
+      border: 1px solid rgba(199, 99, 114, 0.28);
+      color: var(--rose);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.35rem;
-      box-shadow: 0 0 16px rgba(255, 252, 0, 0.35);
+      font-size: 1.25rem;
+      box-shadow: none;
       flex-shrink: 0;
     }
 
@@ -446,10 +447,10 @@
     }
 
     .snap-arrow {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #fffc00;
-      background: rgba(255, 252, 0, 0.12);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--rose);
+      background: rgba(199, 99, 114, 0.1);
       padding: 6px 11px;
       border-radius: 999px;
       white-space: nowrap;
@@ -525,6 +526,7 @@
           <li class="history-item"><span style="color: var(--muted);">No taps yet today</span></li>
         </ul>
       </section>
+
       <button type="button" class="snap-map-btn" id="openMapBtn">
         <div class="snap-map-left">
           <div class="snap-pin-badge">📍</div>
@@ -540,7 +542,7 @@
 
   <div class="toast" id="toast"></div>
 
- <script>
+  <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -563,6 +565,7 @@
     const historyList = document.getElementById('historyList');
     const toastEl = document.getElementById('toast');
     const mapPreviewSub = document.getElementById('mapPreviewSub');
+    const openMapBtn = document.getElementById('openMapBtn');
 
     const customNoteForm = document.getElementById('customNoteForm');
     const customNoteInput = document.getElementById('customNoteInput');
@@ -583,6 +586,7 @@
       toastEl.classList.add('show');
       setTimeout(() => toastEl.classList.remove('show'), 2400);
     }
+
     function updateNotifUI() {
       if (!('Notification' in window)) {
         notifBtn.textContent = '🔕 Unsupported';
@@ -607,12 +611,6 @@
       }
       try {
         const permission = await Notification.requestPermission();
-        const openMapBtn = document.getElementById('openMapBtn');
-        if (openMapBtn) {
-          openMapBtn.addEventListener('click', () => {
-          showToast('Snap Map coming soon');
-          });
-        }
         updateNotifUI();
         if (permission === 'granted') {
           showToast('Phone notifications enabled!');
@@ -736,7 +734,6 @@
           addHistory(payload.sender, payload.emoji, payload.text, payload.ts);
 
           if (payload.clientId !== userState.clientId) {
-            // Optional Live Subtitle Update for location packets
             if (payload.type === 'location') {
               if (mapPreviewSub) {
                 mapPreviewSub.textContent = `📍 ${payload.sender} updated at ${formatTime(payload.ts)}`;
@@ -823,6 +820,12 @@
       sendTap('💬', note);
     });
 
+    if (openMapBtn) {
+      openMapBtn.addEventListener('click', () => {
+        showToast('Snap Map coming soon');
+      });
+    }
+
     updateNotifUI();
 
     if (userState.name && userState.room) {
@@ -833,3 +836,4 @@
   </script>
 </body>
 </html>
+```[cite: 4, 9]
