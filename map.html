@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f0c1d" />
+  <meta name="theme-color" content="#faf6f3" />
   <title>Snap Map • Shwe ❤️ Aung</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg-1: #0f0c1d;
-      --bg-2: #1c1535;
-      --card: rgba(18, 14, 34, 0.88);
-      --card-border: rgba(255, 255, 255, 0.14);
-      --text: #f8f7fc;
-      --muted: #a69ec4;
-      --pink: #ff5d8f;
-      --purple: #9b5de5;
-      --snap: #fffc00;
+      --bg-1: #faf6f3;
+      --bg-2: #f4ece6;
+      --card: rgba(255, 255, 255, 0.86);
+      --card-border: rgba(168, 104, 112, 0.2);
+      --text: #2b2123;
+      --muted: #7c6a6d;
+      --rose: #c76372;
+      --blush: #e39a8c;
+      --sage: #3d7a68;
     }
 
     * {
@@ -43,7 +43,7 @@
     }
 
     .leaflet-tile-pane {
-      filter: brightness(0.86) contrast(1.08) saturate(1.1);
+      filter: sepia(0.14) hue-rotate(-8deg) saturate(0.88) brightness(1.02);
     }
 
     .top-bar {
@@ -66,7 +66,7 @@
     .glass-pill {
       background: var(--card);
       border: 1px solid var(--card-border);
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(14px);
       color: var(--text);
       padding: 9px 14px;
       border-radius: 999px;
@@ -77,19 +77,18 @@
       align-items: center;
       gap: 7px;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 6px 20px rgba(92, 56, 60, 0.08);
     }
 
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #6c757d;
+      background: #b8aba8;
     }
 
     .dot.connected {
-      background: #2ec4b6;
-      box-shadow: 0 0 8px #2ec4b6;
+      background: var(--sage);
     }
 
     .avatar-pin-wrap {
@@ -108,18 +107,18 @@
       justify-content: center;
       font-size: 1.45rem;
       font-weight: 800;
-      color: #fff;
-      border: 3px solid #fff;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      color: #fffdfb;
+      border: 3px solid #fffdfb;
+      box-shadow: 0 6px 18px rgba(92, 56, 60, 0.22);
       position: relative;
     }
 
     .avatar-circle.me {
-      background: linear-gradient(135deg, #00bbf9, #9b5de5);
+      background: linear-gradient(135deg, #6d8fa8, #4f6f8a);
     }
 
     .avatar-circle.partner {
-      background: linear-gradient(135deg, #ff5d8f, #ff9f1c);
+      background: linear-gradient(135deg, var(--rose), var(--blush));
     }
 
     .avatar-pulse {
@@ -127,26 +126,26 @@
       inset: -7px;
       border-radius: 50%;
       border: 2px solid currentColor;
-      opacity: 0.65;
+      opacity: 0.6;
       animation: ringPulse 2s infinite ease-out;
     }
 
     @keyframes ringPulse {
-      0% { transform: scale(0.85); opacity: 0.8; }
+      0% { transform: scale(0.85); opacity: 0.75; }
       100% { transform: scale(1.35); opacity: 0; }
     }
 
     .avatar-tag {
       margin-top: 4px;
-      background: rgba(15, 12, 29, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #fff;
+      background: rgba(43, 33, 35, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #faf6f3;
       padding: 2px 9px;
       border-radius: 999px;
       font-size: 0.74rem;
       font-weight: 700;
       white-space: nowrap;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 4px 10px rgba(43, 33, 35, 0.18);
     }
 
     .bottom-dock {
@@ -159,13 +158,13 @@
       z-index: 1000;
       background: var(--card);
       border: 1px solid var(--card-border);
-      backdrop-filter: blur(18px);
+      backdrop-filter: blur(16px);
       border-radius: 24px;
       padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 28px rgba(92, 56, 60, 0.12);
     }
 
     .status-row {
@@ -177,9 +176,9 @@
     }
 
     .distance-pill {
-      background: rgba(255, 252, 0, 0.14);
-      color: var(--snap);
-      border: 1px solid rgba(255, 252, 0, 0.3);
+      background: rgba(199, 99, 114, 0.12);
+      color: var(--rose);
+      border: 1px solid rgba(199, 99, 114, 0.25);
       padding: 3px 10px;
       border-radius: 999px;
       font-weight: 700;
@@ -193,8 +192,8 @@
     }
 
     .user-chip {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(250, 246, 243, 0.9);
+      border: 1px solid var(--card-border);
       border-radius: 14px;
       padding: 8px 10px;
       font-size: 0.78rem;
@@ -222,8 +221,8 @@
       padding: 12px 14px;
       border: none;
       border-radius: 14px;
-      background: linear-gradient(135deg, var(--pink), var(--purple));
-      color: #fff;
+      background: linear-gradient(135deg, var(--rose), var(--blush));
+      color: #fffdfb;
       font-weight: 700;
       font-size: 0.88rem;
       cursor: pointer;
@@ -237,7 +236,7 @@
       padding: 12px 13px;
       border-radius: 14px;
       border: 1px solid var(--card-border);
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.82);
       color: var(--text);
       font-weight: 600;
       font-size: 0.82rem;
@@ -246,9 +245,9 @@
     }
 
     .btn-secondary.live-on {
-      border-color: #2ec4b6;
-      color: #2ec4b6;
-      background: rgba(46, 196, 182, 0.14);
+      border-color: rgba(61, 122, 104, 0.45);
+      color: var(--sage);
+      background: rgba(61, 122, 104, 0.1);
     }
 
     .toast {
@@ -256,9 +255,9 @@
       top: 66px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 12, 29, 0.95);
-      border: 1px solid var(--card-border);
-      color: var(--text);
+      background: #2b2123;
+      color: #faf6f3;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       padding: 8px 16px;
       border-radius: 999px;
       font-size: 0.82rem;
@@ -316,17 +315,26 @@
     const userState = {
       name: localStorage.getItem('ldr_name') || '',
       room: localStorage.getItem('ldr_room') || '',
-      clientId: localStorage.getItem('ldr_cid') || ''
+      clientId: localStorage.getItem('ldr_cid') || Math.random().toString(36).slice(2, 10)
     };
+    localStorage.setItem('ldr_cid', userState.clientId);
 
     if (!userState.name || !userState.room) {
       window.location.href = './index.html';
     }
 
-    document.getElementById('roomLabel').textContent = userState.room;
-    document.getElementById('myChipName').textContent = `${userState.name} (You)`;
-
+    const roomLabel = document.getElementById('roomLabel');
+    const connDot = document.getElementById('connDot');
+    const distanceBadge = document.getElementById('distanceBadge');
+    const myChipName = document.getElementById('myChipName');
+    const myChipTime = document.getElementById('myChipTime');
+    const partnerChipName = document.getElementById('partnerChipName');
+    const partnerChipTime = document.getElementById('partnerChipTime');
     const toastEl = document.getElementById('toast');
+
+    roomLabel.textContent = userState.room;
+    myChipName.textContent = `${userState.name} (You)`;
+
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add('show');
@@ -343,20 +351,26 @@
       return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
+    function getTopicName(room) {
+      const clean = room.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+      return `ldr-quicktap-v1-${clean}`;
+    }
+
     const map = L.map('map', { zoomControl: false }).setView([21.9588, 96.0891], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
 
-    let markers = { me: null, partner: null };
-    let coords = { me: null, partner: null };
+    const markers = { me: null, partner: null };
+    const coords = { me: null, partner: null };
     let liveInterval = null;
+    let routeLine = null;
 
     function createAvatarIcon(nickname, isMe) {
       const emoji = isMe ? '🧑' : '💖';
       const roleClass = isMe ? 'me' : 'partner';
-      const pulseColor = isMe ? '#00bbf9' : '#ff5d8f';
+      const pulseColor = isMe ? '#5c829e' : '#c76372';
       return L.divIcon({
         className: '',
         iconSize: [90, 74],
@@ -381,4 +395,173 @@
       const a =
         Math.sin(dLat / 2) ** 2 +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateDistanceAndLine() {
+      if (routeLine) {
+        map.removeLayer(routeLine);
+        routeLine = null;
+      }
+      if (!coords.me || !coords.partner) return;
+
+      const km = haversineKm(coords.me.lat, coords.me.lng, coords.partner.lat, coords.partner.lng);
+      distanceBadge.textContent = km < 1 ? `${Math.round(km * 1000)} m apart` : `${km.toFixed(1)} km apart`;
+
+      routeLine = L.polyline(
+        [[coords.me.lat, coords.me.lng], [coords.partner.lat, coords.partner.lng]],
+        { color: '#c76372', weight: 2.5, dashArray: '6 6', opacity: 0.7 }
+      ).addTo(map);
+    }
+
+    function setPin(role, nickname, lat, lng, ts, shouldPan = false) {
+      coords[role] = { lat, lng, ts };
+      if (!markers[role]) {
+        markers[role] = L.marker([lat, lng], { icon: createAvatarIcon(nickname, role === 'me') }).addTo(map);
+      } else {
+        markers[role].setLatLng([lat, lng]);
+        markers[role].setIcon(createAvatarIcon(nickname, role === 'me'));
+      }
+
+      if (role === 'me') {
+        myChipName.textContent = `${nickname} (You)`;
+        myChipTime.textContent = `Updated ${formatTime(ts)}`;
+      } else {
+        partnerChipName.textContent = nickname;
+        partnerChipTime.textContent = `Updated ${formatTime(ts)}`;
+      }
+
+      updateDistanceAndLine();
+      if (shouldPan) {
+        map.setView([lat, lng], Math.max(map.getZoom(), 14));
+      }
+    }
+
+    function fitBothPins() {
+      const pts = [];
+      if (coords.me) pts.push([coords.me.lat, coords.me.lng]);
+      if (coords.partner) pts.push([coords.partner.lat, coords.partner.lng]);
+      if (pts.length === 2) {
+        map.fitBounds(pts, { padding: [70, 70], maxZoom: 15 });
+      } else if (pts.length === 1) {
+        map.setView(pts[0], 15);
+      } else {
+        showToast('No location pins yet');
+      }
+    }
+
+    async function publishPayload(payload) {
+      const topic = getTopicName(userState.room);
+      await fetch(`https://ntfy.sh/${topic}`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    }
+
+    function shareLocation(silent = false) {
+      if (!navigator.geolocation) {
+        showToast('Location not supported on this device');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const ts = Date.now();
+          setPin('me', userState.name, lat, lng, ts, !silent && !coords.partner);
+
+          try {
+            await publishPayload({
+              type: 'location',
+              clientId: userState.clientId,
+              sender: userState.name,
+              emoji: '📍',
+              text: 'Shared live location',
+              lat,
+              lng,
+              ts
+            });
+            if (!silent) showToast('Location shared');
+          } catch (e) {
+            if (!silent) showToast('Could not send location');
+          }
+        },
+        () => {
+          if (!silent) showToast('Allow GPS / Location permission in browser');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+      );
+    }
+
+    function connectMapStream() {
+      const topic = getTopicName(userState.room);
+      const es = new EventSource(`https://ntfy.sh/${topic}/sse?since=12h`);
+
+      es.onopen = () => connDot.classList.add('connected');
+      es.onerror = () => connDot.classList.remove('connected');
+
+      es.onmessage = (event) => {
+        try {
+          const packet = JSON.parse(event.data);
+          if (!packet.message) return;
+          const payload = JSON.parse(packet.message);
+
+          if (payload.type === 'location' && typeof payload.lat === 'number' && typeof payload.lng === 'number') {
+            const role = payload.clientId === userState.clientId ? 'me' : 'partner';
+            setPin(role, payload.sender || (role === 'me' ? userState.name : 'Partner'), payload.lat, payload.lng, payload.ts || Date.now());
+          } else if (payload.type === 'location_ask' && payload.clientId !== userState.clientId) {
+            showToast(`${payload.sender} asked for your location`);
+          }
+        } catch (e) {}
+      };
+    }
+
+    document.getElementById('shareNowBtn').addEventListener('click', () => shareLocation(false));
+    document.getElementById('fitBothBtn').addEventListener('click', fitBothPins);
+
+    document.getElementById('myChip').addEventListener('click', () => {
+      if (coords.me) map.setView([coords.me.lat, coords.me.lng], 15);
+    });
+
+    document.getElementById('partnerChip').addEventListener('click', () => {
+      if (coords.partner) map.setView([coords.partner.lat, coords.partner.lng], 15);
+    });
+
+    const liveToggleBtn = document.getElementById('liveToggleBtn');
+    liveToggleBtn.addEventListener('click', () => {
+      if (liveInterval) {
+        clearInterval(liveInterval);
+        liveInterval = null;
+        liveToggleBtn.textContent = '🔄 Auto: Off';
+        liveToggleBtn.classList.remove('live-on');
+        showToast('Auto-share stopped');
+      } else {
+        shareLocation(true);
+        liveInterval = setInterval(() => shareLocation(true), 30000);
+        liveToggleBtn.textContent = '🔄 Auto: On';
+        liveToggleBtn.classList.add('live-on');
+        showToast('Auto-sharing every 30s');
+      }
+    });
+
+    document.getElementById('askBtn').addEventListener('click', async () => {
+      try {
+        await publishPayload({
+          type: 'location_ask',
+          clientId: userState.clientId,
+          sender: userState.name,
+          emoji: '🙋',
+          text: 'Where are you?',
+          ts: Date.now()
+        });
+        showToast('Location request sent');
+      } catch (e) {
+        showToast('Network error');
+      }
+    });
+
+    connectMapStream();
+  </script>
+</body>
+</html>
