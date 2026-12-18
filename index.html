@@ -383,78 +383,16 @@
     .toast.show {
       opacity: 1;
     }
-
-    .snap-map-btn {
-      width: 100%;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(244, 224, 219, 0.84));
-      border: 1px solid rgba(199, 99, 114, 0.24);
-      border-radius: 20px;
-      padding: 14px 16px;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-      text-decoration: none;
-      box-shadow: 0 4px 18px rgba(92, 56, 60, 0.05);
-      transition: transform 0.12s ease, border-color 0.2s ease;
-    }
-
-    .snap-map-btn:active {
-      transform: scale(0.97);
-    }
-
-    .snap-map-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .snap-pin-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: rgba(199, 99, 114, 0.14);
-      border: 1px solid rgba(199, 99, 114, 0.28);
-      color: var(--rose);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.25rem;
-      box-shadow: none;
-      flex-shrink: 0;
-    }
-
-    .snap-map-info {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-    }
-
-    .snap-map-title {
-      font-weight: 700;
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .snap-map-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .snap-arrow {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--rose);
-      background: rgba(199, 99, 114, 0.1);
-      padding: 6px 11px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
+    <a href="./map.html" class="snap-map-btn" id="openMapBtn">
+        <div class="snap-map-left">
+          <div class="snap-pin-badge">📍</div>
+          <div class="snap-map-info">
+            <span class="snap-map-title">Snap Map • Our Locations</span>
+            <span class="snap-map-sub" id="mapPreviewSub">Tap to view both phones on map</span>
+          </div>
+        </div>
+        <span class="snap-arrow">Open ↗</span>
+      </a>
   </style>
 </head>
 <body>
@@ -565,7 +503,6 @@
     const historyList = document.getElementById('historyList');
     const toastEl = document.getElementById('toast');
     const mapPreviewSub = document.getElementById('mapPreviewSub');
-    const openMapBtn = document.getElementById('openMapBtn');
 
     const customNoteForm = document.getElementById('customNoteForm');
     const customNoteInput = document.getElementById('customNoteInput');
@@ -793,9 +730,9 @@
         return;
       }
       connectRoom(name, room);
-    try {
-      await requestNotificationAccess();
-        } catch (e) {}
+      try {
+        await requestNotificationAccess();
+      } catch (e) {}
     });
 
     notifBtn.addEventListener('click', requestNotificationAccess);
@@ -821,12 +758,6 @@
       customNoteInput.value = '';
       sendTap('💬', note);
     });
-
-    if (openMapBtn) {
-      openMapBtn.addEventListener('click', () => {
-        showToast('Snap Map coming soon');
-      });
-    }
 
     updateNotifUI();
 
