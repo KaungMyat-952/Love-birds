@@ -64,20 +64,36 @@
     }
 
     .glass-pill {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+      color: var(--text);
       padding: 8px 11px;
+      border-radius: 999px;
       font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
       white-space: nowrap;
-    }  
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(92, 56, 60, 0.08);
+    }
+
     #roomLabel {
       max-width: 110px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: #b8aba8;
+      flex-shrink: 0;
     }
 
     .dot.connected {
@@ -104,6 +120,7 @@
       border: 3px solid #fffdfb;
       box-shadow: 0 6px 18px rgba(92, 56, 60, 0.22);
       position: relative;
+      overflow: visible;
     }
 
     .avatar-circle.me {
@@ -114,6 +131,14 @@
       background: linear-gradient(135deg, var(--rose), var(--blush));
     }
 
+    .avatar-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
     .avatar-pulse {
       position: absolute;
       inset: -7px;
@@ -121,6 +146,7 @@
       border: 2px solid currentColor;
       opacity: 0.6;
       animation: ringPulse 2s infinite ease-out;
+      pointer-events: none;
     }
 
     @keyframes ringPulse {
@@ -139,14 +165,6 @@
       font-weight: 700;
       white-space: nowrap;
       box-shadow: 0 4px 10px rgba(43, 33, 35, 0.18);
-    }
-    
-    .avatar-photo {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 50%;
-      display: block;
     }
 
     .bottom-dock {
@@ -184,6 +202,7 @@
       border-radius: 999px;
       font-weight: 700;
       font-size: 0.76rem;
+      white-space: nowrap;
     }
 
     .users-summary {
@@ -357,6 +376,10 @@
       return `ldr-quicktap-v1-${clean}`;
     }
 
+    function coordsStorageKey() {
+      return `ldr_coords_${getTopicName(userState.room)}`;
+    }
+
     const map = L.map('map', { zoomControl: false }).setView([21.9588, 96.0891], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -369,31 +392,31 @@
     let routeLine = null;
 
     function createAvatarIcon(nickname, isMe) {
-  const roleClass = isMe ? 'me' : 'partner';
-  const pulseColor = isMe ? '#5c829e' : '#c76372';
-  const imgSrc = isMe ? './me.JPG' : './partner.JPG';
-  const fallbackEmoji = isMe ? '🧑' : '💖';
+      const roleClass = isMe ? 'me' : 'partner';
+      const pulseColor = isMe ? '#5c829e' : '#c76372';
+      const imgSrc = isMe ? './me.JPG' : './partner.JPG';
+      const fallbackEmoji = isMe ? '🧑' : '💖';
 
-  return L.divIcon({
-    className: '',
-    iconSize: [90, 74],
-    iconAnchor: [45, 52],
-    html: `
-      <div class="avatar-pin-wrap">
-        <div class="avatar-circle ${roleClass}">
-          <span class="avatar-pulse" style="color:${pulseColor}"></span>
-          <img
-            class="avatar-photo"
-            src="${imgSrc}"
-            alt="${escapeHtml(nickname)}"
-            onerror="this.remove(); this.parentNode.insertAdjacentText('beforeend', '${fallbackEmoji}');"
-          />
-        </div>
-        <div class="avatar-tag">${escapeHtml(nickname)}</div>
-      </div>
-    `
-  });
-}
+      return L.divIcon({
+        className: '',
+        iconSize: [90, 74],
+        iconAnchor: [45, 52],
+        html: `
+          <div class="avatar-pin-wrap">
+            <div class="avatar-circle ${roleClass}">
+              <span class="avatar-pulse" style="color:${pulseColor}"></span>
+              <img
+                class="avatar-photo"
+                src="${imgSrc}"
+                alt="${escapeHtml(nickname)}"
+                onerror="this.remove(); this.parentNode.insertAdjacentText('beforeend', '${fallbackEmoji}');"
+              />
+            </div>
+            <div class="avatar-tag">${escapeHtml(nickname)}</div>
+          </div>
+        `
+      });
+    }
 
     function haversineKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
@@ -422,8 +445,14 @@
       ).addTo(map);
     }
 
-    function setPin(role, nickname, lat, lng, ts, shouldPan = false) {
-      coords[role] = { lat, lng, ts };
+    function saveCachedCoords() {
+      try {
+        localStorage.setItem(coordsStorageKey(), JSON.stringify(coords));
+      } catch (e) {}
+    }
+
+    function setPin(role, nickname, lat, lng, ts, shouldPan = false, persist = true) {
+      coords[role] = { lat, lng, ts, nickname };
       if (!markers[role]) {
         markers[role] = L.marker([lat, lng], { icon: createAvatarIcon(nickname, role === 'me') }).addTo(map);
       } else {
@@ -439,10 +468,33 @@
         partnerChipTime.textContent = `Updated ${formatTime(ts)}`;
       }
 
+      if (persist) saveCachedCoords();
       updateDistanceAndLine();
       if (shouldPan) {
         map.setView([lat, lng], Math.max(map.getZoom(), 14));
       }
+    }
+
+    function restoreCachedCoords() {
+      try {
+        const raw = localStorage.getItem(coordsStorageKey());
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.me && typeof saved.me.lat === 'number') {
+          setPin('me', saved.me.nickname || userState.name, saved.me.lat, saved.me.lng, saved.me.ts || Date.now(), false, false);
+        }
+        if (saved.partner && typeof saved.partner.lat === 'number') {
+          setPin('partner', saved.partner.nickname || 'Partner', saved.partner.lat, saved.partner.lng, saved.partner.ts || Date.now(), false, false);
+        }
+        if (saved.me && !saved.partner) {
+          map.setView([saved.me.lat, saved.me.lng], 14);
+        } else if (saved.me && saved.partner) {
+          map.fitBounds(
+            [[saved.me.lat, saved.me.lng], [saved.partner.lat, saved.partner.lng]],
+            { padding: [70, 70], maxZoom: 15 }
+          );
+        }
+      } catch (e) {}
     }
 
     function fitBothPins() {
@@ -460,10 +512,11 @@
 
     async function publishPayload(payload) {
       const topic = getTopicName(userState.room);
-      await fetch(`https://ntfy.sh/${topic}`, {
+      const res = await fetch(`https://ntfy.sh/${topic}`, {
         method: 'POST',
         body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
     function shareLocation(silent = false) {
@@ -492,11 +545,19 @@
             });
             if (!silent) showToast('Location shared');
           } catch (e) {
-            if (!silent) showToast('Could not send location');
+            if (!silent) showToast('Network error — saved locally');
           }
         },
-        () => {
-          if (!silent) showToast('Allow GPS / Location permission in browser');
+        (err) => {
+          if (!silent) {
+            if (err && err.code === 1) {
+              showToast('Location permission denied — close overlays & allow');
+            } else if (err && err.code === 3) {
+              showToast('GPS timed out — try again');
+            } else {
+              showToast('Could not read GPS location');
+            }
+          }
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
       );
@@ -504,7 +565,7 @@
 
     function connectMapStream() {
       const topic = getTopicName(userState.room);
-      const es = new EventSource(`https://ntfy.sh/${topic}/sse?since=12h`);
+      const es = new EventSource(`https://ntfy.sh/${topic}/sse?since=5m`);
 
       es.onopen = () => connDot.classList.add('connected');
       es.onerror = () => connDot.classList.remove('connected');
@@ -517,7 +578,10 @@
 
           if (payload.type === 'location' && typeof payload.lat === 'number' && typeof payload.lng === 'number') {
             const role = payload.clientId === userState.clientId ? 'me' : 'partner';
-            setPin(role, payload.sender || (role === 'me' ? userState.name : 'Partner'), payload.lat, payload.lng, payload.ts || Date.now());
+            const prevTs = coords[role] ? coords[role].ts : 0;
+            if ((payload.ts || 0) >= prevTs) {
+              setPin(role, payload.sender || (role === 'me' ? userState.name : 'Partner'), payload.lat, payload.lng, payload.ts || Date.now());
+            }
           } else if (payload.type === 'location_ask' && payload.clientId !== userState.clientId) {
             showToast(`${payload.sender} asked for your location`);
           }
@@ -569,6 +633,7 @@
       }
     });
 
+    restoreCachedCoords();
     connectMapStream();
   </script>
 </body>
