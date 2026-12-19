@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#faf6f3" />
-  <title>Us • Quick Tap for LDR</title>
+  <title>Us • Quick Tap for LDRS Couples</title>
   <style>
     :root {
       --bg-1: #faf6f3;
@@ -682,19 +682,20 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    function addHistory(sender, emoji, text, ts, dedupeKey = '') {
-      if (dedupeKey) {
-        if (seenMessageKeys.has(dedupeKey)) return;
-        seenMessageKeys.add(dedupeKey);
-        if (seenMessageKeys.size > 200) {
-          const oldest = seenMessageKeys.values().next().value;
-          seenMessageKeys.delete(oldest);
-        }
+    function getTopicName(room) {
+      const clean = room.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+      return `ldr-quicktap-v1-${clean}`;
+    }
+
+    function historyStorageKey() {
+      return `ldr_history_${getTopicName(userState.room)}`;
+    }
+
+    function renderHistory() {
+      if (!historyItems.length) {
+        historyList.innerHTML = '<li class="history-item"><span style="color: var(--muted);">No taps yet today</span></li>';
+        return;
       }
-
-      historyItems.unshift({ sender, emoji, text, ts });
-      if (historyItems.length > 15) historyItems.pop();
-
       historyList.innerHTML = historyItems.map(item => `
         <li class="history-item">
           <span><strong>${escapeHtml(item.sender)}</strong>: ${item.emoji} ${escapeHtml(item.text)}</span>
@@ -703,9 +704,44 @@
       `).join('');
     }
 
-    function getTopicName(room) {
-      const clean = room.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-      return `ldr-quicktap-v1-${clean}`;
+    function loadSavedHistory() {
+      try {
+        const raw = localStorage.getItem(historyStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return;
+        historyItems = parsed.slice(0, 15);
+        historyItems.forEach(item => {
+          if (item.key) seenMessageKeys.add(item.key);
+        });
+        renderHistory();
+      } catch (e) {}
+    }
+
+    function addHistory(sender, emoji, text, ts, dedupeKey = '') {
+      if (dedupeKey) {
+        if (seenMessageKeys.has(dedupeKey)) return;
+        seenMessageKeys.add(dedupeKey);
+        if (seenMessageKeys.size > 200) {
+          seenMessageKeys.delete(seenMessageKeys.values().next().value);
+        }
+      }
+
+      historyItems.unshift({ sender, emoji, text, ts, key: dedupeKey });
+      if (historyItems.length > 15) historyItems.pop();
+
+      try {
+        localStorage.setItem(historyStorageKey(), JSON.stringify(historyItems));
+      } catch (e) {}
+
+      renderHistory();
+    }
+
+    async function publishTopic(topic, payload) {
+      const res = await fetch(`https://ntfy.sh/${topic}`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
     function connectRoom(name, room) {
@@ -717,13 +753,15 @@
       localStorage.setItem('ldr_name', userState.name);
       localStorage.setItem('ldr_room', userState.room);
 
+      loadSavedHistory();
+
       setupView.classList.add('hidden');
       mainView.classList.remove('hidden');
       connText.textContent = userState.room;
       connDot.classList.remove('connected');
 
       const topic = getTopicName(userState.room);
-      eventSource = new EventSource(`https://ntfy.sh/${topic}/sse?since=12h`);
+      eventSource = new EventSource(`https://ntfy.sh/${topic}/sse?since=5m`);
 
       eventSource.onopen = () => {
         connDot.classList.add('connected');
@@ -789,11 +827,7 @@
       showToast(`Sent "${text}" ${emoji}`);
 
       try {
-        const res = await fetch(`https://ntfy.sh/${topic}`, {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) showToast(`Send failed (${res.status})`);
+        await publishTopic(topic, payload);
       } catch (e) {
         showToast('Network error — check internet');
       }
