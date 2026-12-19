@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#faf6f3" />
-  <title>Us • Quick Tap for LDRS Couples</title>
+  <title>Us • Quick Tap for LDR</title>
   <style>
     :root {
       --bg-1: #faf6f3;
@@ -543,6 +543,9 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const RELAY_URL = 'https://YOUR-WORKER.workers.dev';
+    const POLL_INTERVAL_MS = 2500;
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -569,8 +572,9 @@
     const customNoteForm = document.getElementById('customNoteForm');
     const customNoteInput = document.getElementById('customNoteInput');
 
-    let eventSource = null;
-    let initialLoadDone = false;
+    let pollTimer = null;
+    let pollInFlight = false;
+    let initialSyncDone = false;
     let userState = {
       name: localStorage.getItem('ldr_name') || '',
       room: localStorage.getItem('ldr_room') || '',
@@ -579,7 +583,9 @@
     localStorage.setItem('ldr_cid', userState.clientId);
 
     let historyItems = [];
-    const seenMessageKeys = new Set();
+    let seenKeys = [];
+    let seenSet = new Set();
+    let lastSeenTs = 0;
 
     function showToast(text) {
       toastEl.textContent = text;
@@ -691,8 +697,16 @@
       return `ldr-quicktap-v1-${clean || 'default'}`;
     }
 
-    function historyStorageKey() {
-      return `ldr_history_${getTopicName(userState.room)}`;
+    function historyStorageKey(topic) {
+      return `ldr_history_${topic}`;
+    }
+
+    function seenStorageKey(topic) {
+      return `ldr_seen_${topic}`;
+    }
+
+    function lastTsStorageKey(topic) {
+      return `ldr_last_ts_${topic}`;
     }
 
     function renderHistory() {
@@ -708,116 +722,169 @@
       `).join('');
     }
 
-    function loadSavedHistory() {
+    function loadRoomState(topic) {
+      historyItems = [];
+      seenKeys = [];
+      seenSet = new Set();
+      lastSeenTs = 0;
+
       try {
-        const raw = localStorage.getItem(historyStorageKey());
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(parsed)) return;
-        historyItems = parsed.slice(0, 15);
-        historyItems.forEach(item => {
-          if (item.key) seenMessageKeys.add(item.key);
-        });
-        renderHistory();
+        const rawHist = localStorage.getItem(historyStorageKey(topic));
+        const parsedHist = rawHist ? JSON.parse(rawHist) : [];
+        if (Array.isArray(parsedHist)) historyItems = parsedHist.slice(0, 15);
       } catch (e) {}
-    }
-
-    function addHistory(sender, emoji, text, ts, dedupeKey = '') {
-      if (dedupeKey) {
-        if (seenMessageKeys.has(dedupeKey)) return;
-        seenMessageKeys.add(dedupeKey);
-        if (seenMessageKeys.size > 200) {
-          seenMessageKeys.delete(seenMessageKeys.values().next().value);
-        }
-      }
-
-      historyItems.unshift({ sender, emoji, text, ts, key: dedupeKey });
-      if (historyItems.length > 15) historyItems.pop();
 
       try {
-        localStorage.setItem(historyStorageKey(), JSON.stringify(historyItems));
+        const rawSeen = localStorage.getItem(seenStorageKey(topic));
+        const parsedSeen = rawSeen ? JSON.parse(rawSeen) : [];
+        if (Array.isArray(parsedSeen)) {
+          seenKeys = parsedSeen.slice(-250);
+          seenSet = new Set(seenKeys);
+        }
+      } catch (e) {}
+
+      try {
+        const savedTs = Number(localStorage.getItem(lastTsStorageKey(topic)) || 0);
+        if (Number.isFinite(savedTs) && savedTs > 0) lastSeenTs = savedTs;
       } catch (e) {}
 
       renderHistory();
     }
 
+    function markSeen(topic, key, ts) {
+      if (!key || seenSet.has(key)) return false;
+      seenSet.add(key);
+      seenKeys.push(key);
+      if (seenKeys.length > 250) {
+        const evicted = seenKeys.shift();
+        seenSet.delete(evicted);
+      }
+      if (ts && ts > lastSeenTs) {
+        lastSeenTs = ts;
+        try {
+          localStorage.setItem(lastTsStorageKey(topic), String(lastSeenTs));
+        } catch (e) {}
+      }
+      try {
+        localStorage.setItem(seenStorageKey(topic), JSON.stringify(seenKeys));
+      } catch (e) {}
+      return true;
+    }
+
+    function addHistory(topic, sender, emoji, text, ts, dedupeKey = '') {
+      if (dedupeKey && !markSeen(topic, dedupeKey, ts)) return;
+
+      historyItems.unshift({ sender, emoji, text, ts, key: dedupeKey });
+      if (historyItems.length > 15) historyItems.pop();
+
+      try {
+        localStorage.setItem(historyStorageKey(topic), JSON.stringify(historyItems));
+      } catch (e) {}
+
+      renderHistory();
+    }
+
+    function handleIncomingPayload(topic, payload, isCatchup) {
+      if (!payload || typeof payload !== 'object') return;
+      const ts = Number(payload.ts || payload.serverTs || Date.now());
+      const key = payload.msgId || `${payload.clientId || ''}:${ts}:${payload.type || 'tap'}`;
+      if (seenSet.has(key)) return;
+
+      if (payload.type === 'location') {
+        markSeen(topic, key, ts);
+        if (payload.clientId !== userState.clientId && mapPreviewSub) {
+          mapPreviewSub.textContent = `📍 ${payload.sender} updated at ${formatTime(ts)}`;
+        }
+        return;
+      }
+
+      addHistory(topic, payload.sender, payload.emoji, payload.text, ts, key);
+
+      if (payload.clientId !== userState.clientId) {
+        partnerHeader.textContent = `${payload.sender} sent`;
+        partnerEmoji.textContent = payload.emoji;
+        partnerMsg.textContent = payload.text;
+        partnerTime.textContent = `Received at ${formatTime(ts)}`;
+
+        partnerCard.classList.remove('pulse');
+        void partnerCard.offsetWidth;
+        partnerCard.classList.add('pulse');
+
+        if (!isCatchup && (initialSyncDone || (Date.now() - ts < 15000))) {
+          spawnFloatingEmojis(payload.emoji);
+          playSoftChime();
+          showSwOrWindowNotif(`${payload.emoji} ${payload.sender}`, payload.text);
+          if (navigator.vibrate) navigator.vibrate([150, 70, 150]);
+        }
+      }
+    }
+
     async function publishTopic(topic, payload) {
-      const res = await fetch(`https://ntfy.sh/${topic}`, {
+      const base = RELAY_URL.replace(/\/+$/, '');
+      const res = await fetch(`${base}/room/${encodeURIComponent(topic)}`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
+    async function pollRelayOnce(topic) {
+      if (pollInFlight) return;
+      pollInFlight = true;
+      const base = RELAY_URL.replace(/\/+$/, '');
+      const since = Math.max(0, lastSeenTs - 5000);
+
+      try {
+        const res = await fetch(`${base}/room/${encodeURIComponent(topic)}?since=${since}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+
+        connDot.classList.add('connected');
+        const isCatchup = !initialSyncDone;
+        for (const payload of messages) {
+          handleIncomingPayload(topic, payload, isCatchup);
+        }
+        initialSyncDone = true;
+      } catch (e) {
+        connDot.classList.remove('connected');
+      } finally {
+        pollInFlight = false;
+      }
+    }
+
     function connectRoom(name, room) {
-      if (eventSource) eventSource.close();
-      initialLoadDone = false;
+      if (pollTimer) clearInterval(pollTimer);
+      pollInFlight = false;
+      initialSyncDone = false;
 
       userState.name = name.trim();
       userState.room = room.trim();
       localStorage.setItem('ldr_name', userState.name);
       localStorage.setItem('ldr_room', userState.room);
 
-      loadSavedHistory();
+      const topic = getTopicName(userState.room);
+      loadRoomState(topic);
 
       setupView.classList.add('hidden');
       mainView.classList.remove('hidden');
       connText.textContent = userState.room;
       connDot.classList.remove('connected');
 
-      const topic = getTopicName(userState.room);
-      eventSource = new EventSource(`https://ntfy.sh/${topic}/sse?since=5m`);
-
-      eventSource.onopen = () => {
-        connDot.classList.add('connected');
-        setTimeout(() => { initialLoadDone = true; }, 1200);
-      };
-
-      eventSource.onerror = () => {
-        connDot.classList.remove('connected');
-      };
-
-      eventSource.onmessage = (event) => {
-        try {
-          const packet = JSON.parse(event.data);
-          if (!packet.message) return;
-          const payload = JSON.parse(packet.message);
-          const key = `${payload.clientId || ''}:${payload.ts || ''}:${payload.type || 'tap'}`;
-
-          if (payload.type === 'location') {
-            if (payload.clientId !== userState.clientId && mapPreviewSub) {
-              mapPreviewSub.textContent = `📍 ${payload.sender} updated at ${formatTime(payload.ts)}`;
-            }
-            return;
-          }
-
-          addHistory(payload.sender, payload.emoji, payload.text, payload.ts, key);
-
-          if (payload.clientId !== userState.clientId) {
-            partnerHeader.textContent = `${payload.sender} sent`;
-            partnerEmoji.textContent = payload.emoji;
-            partnerMsg.textContent = payload.text;
-            partnerTime.textContent = `Received at ${formatTime(payload.ts)}`;
-
-            partnerCard.classList.remove('pulse');
-            void partnerCard.offsetWidth;
-            partnerCard.classList.add('pulse');
-
-            if (initialLoadDone || (Date.now() - payload.ts < 15000)) {
-              spawnFloatingEmojis(payload.emoji);
-              playSoftChime();
-              showSwOrWindowNotif(`${payload.emoji} ${payload.sender}`, payload.text);
-              if (navigator.vibrate) navigator.vibrate([150, 70, 150]);
-            }
-          }
-        } catch (err) {}
-      };
+      pollRelayOnce(topic);
+      pollTimer = setInterval(() => pollRelayOnce(topic), POLL_INTERVAL_MS);
     }
 
     async function sendTap(emoji, text) {
       const topic = getTopicName(userState.room);
       const ts = Date.now();
+      const msgId = `${userState.clientId}-${ts}-${Math.random().toString(36).slice(2, 7)}`;
       const payload = {
         type: 'tap',
+        msgId,
         clientId: userState.clientId,
         sender: userState.name,
         emoji,
@@ -827,13 +894,14 @@
 
       spawnFloatingEmojis(emoji);
       if (navigator.vibrate) navigator.vibrate(45);
-      addHistory(userState.name, emoji, text, ts, `${userState.clientId}:${ts}:tap`);
+      addHistory(topic, userState.name, emoji, text, ts, msgId);
       showToast(`Sent "${text}" ${emoji}`);
 
       try {
         await publishTopic(topic, payload);
+        connDot.classList.add('connected');
       } catch (e) {
-        showToast('Network error — check internet');
+        showToast(`Send failed (${e.message || 'network'})`);
       }
     }
 
@@ -853,7 +921,8 @@
     notifBtn.addEventListener('click', requestNotificationAccess);
 
     roomBadge.addEventListener('click', () => {
-      if (eventSource) eventSource.close();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
       connDot.classList.remove('connected');
       connText.textContent = 'Offline';
       mainView.classList.add('hidden');
@@ -872,6 +941,12 @@
       if (!note) return;
       customNoteInput.value = '';
       sendTap('💬', note);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && userState.room && !mainView.classList.contains('hidden')) {
+        pollRelayOnce(getTopicName(userState.room));
+      }
     });
 
     updateNotifUI();
