@@ -683,8 +683,12 @@
     }
 
     function getTopicName(room) {
-      const clean = room.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-      return `ldr-quicktap-v1-${clean}`;
+      const clean = room
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return `ldr-quicktap-v1-${clean || 'default'}`;
     }
 
     function historyStorageKey() {
