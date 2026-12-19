@@ -332,6 +332,9 @@
   </div>
 
   <script>
+    const RELAY_URL = 'https://YOUR-WORKER.workers.dev';
+    const POLL_INTERVAL_MS = 3000;
+
     const userState = {
       name: localStorage.getItem('ldr_name') || '',
       room: localStorage.getItem('ldr_room') || '',
@@ -372,12 +375,65 @@
     }
 
     function getTopicName(room) {
-      const clean = room.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-      return `ldr-quicktap-v1-${clean}`;
+      const clean = room
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return `ldr-quicktap-v1-${clean || 'default'}`;
     }
 
+    const topic = getTopicName(userState.room);
+
     function coordsStorageKey() {
-      return `ldr_coords_${getTopicName(userState.room)}`;
+      return `ldr_coords_${topic}`;
+    }
+
+    function seenStorageKey() {
+      return `ldr_map_seen_${topic}`;
+    }
+
+    function lastTsStorageKey() {
+      return `ldr_last_ts_${topic}`;
+    }
+
+    let seenKeys = [];
+    let seenSet = new Set();
+    let lastSeenTs = 0;
+
+    function loadSeenState() {
+      try {
+        const raw = localStorage.getItem(seenStorageKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr)) {
+          seenKeys = arr.slice(-250);
+          seenSet = new Set(seenKeys);
+        }
+      } catch (e) {}
+      try {
+        const savedTs = Number(localStorage.getItem(lastTsStorageKey()) || 0);
+        if (Number.isFinite(savedTs) && savedTs > 0) lastSeenTs = savedTs;
+      } catch (e) {}
+    }
+
+    function markSeen(key, ts) {
+      if (!key || seenSet.has(key)) return false;
+      seenSet.add(key);
+      seenKeys.push(key);
+      if (seenKeys.length > 250) {
+        const evicted = seenKeys.shift();
+        seenSet.delete(evicted);
+      }
+      if (ts && ts > lastSeenTs) {
+        lastSeenTs = ts;
+        try {
+          localStorage.setItem(lastTsStorageKey(), String(lastSeenTs));
+        } catch (e) {}
+      }
+      try {
+        localStorage.setItem(seenStorageKey(), JSON.stringify(seenKeys));
+      } catch (e) {}
+      return true;
     }
 
     const map = L.map('map', { zoomControl: false }).setView([21.9588, 96.0891], 13);
@@ -390,6 +446,8 @@
     const coords = { me: null, partner: null };
     let liveInterval = null;
     let routeLine = null;
+    let pollTimer = null;
+    let pollInFlight = false;
 
     function createAvatarIcon(nickname, isMe) {
       const roleClass = isMe ? 'me' : 'partner';
@@ -511,9 +569,10 @@
     }
 
     async function publishPayload(payload) {
-      const topic = getTopicName(userState.room);
-      const res = await fetch(`https://ntfy.sh/${topic}`, {
+      const base = RELAY_URL.replace(/\/+$/, '');
+      const res = await fetch(`${base}/room/${encodeURIComponent(topic)}`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -530,11 +589,15 @@
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           const ts = Date.now();
+          const msgId = `${userState.clientId}-${ts}-${Math.random().toString(36).slice(2, 7)}`;
+
           setPin('me', userState.name, lat, lng, ts, !silent && !coords.partner);
+          markSeen(msgId, ts);
 
           try {
             await publishPayload({
               type: 'location',
+              msgId,
               clientId: userState.clientId,
               sender: userState.name,
               emoji: '📍',
@@ -543,9 +606,10 @@
               lng,
               ts
             });
+            connDot.classList.add('connected');
             if (!silent) showToast('Location shared');
           } catch (e) {
-            if (!silent) showToast('Network error — saved locally');
+            if (!silent) showToast(`Relay error (${e.message || 'saved locally'})`);
           }
         },
         (err) => {
@@ -563,30 +627,46 @@
       );
     }
 
-    function connectMapStream() {
-      const topic = getTopicName(userState.room);
-      const es = new EventSource(`https://ntfy.sh/${topic}/sse?since=5m`);
+    function handleRelayPayload(payload, allowAskToast) {
+      if (!payload || typeof payload !== 'object') return;
+      const ts = Number(payload.ts || payload.serverTs || Date.now());
+      const key = payload.msgId || `${payload.clientId || ''}:${ts}:${payload.type || 'msg'}`;
+      if (!markSeen(key, ts)) return;
 
-      es.onopen = () => connDot.classList.add('connected');
-      es.onerror = () => connDot.classList.remove('connected');
+      if (payload.type === 'location' && typeof payload.lat === 'number' && typeof payload.lng === 'number') {
+        const role = payload.clientId === userState.clientId ? 'me' : 'partner';
+        const prevTs = coords[role] ? coords[role].ts : 0;
+        if (ts >= prevTs) {
+          setPin(role, payload.sender || (role === 'me' ? userState.name : 'Partner'), payload.lat, payload.lng, ts);
+        }
+      } else if (allowAskToast && payload.type === 'location_ask' && payload.clientId !== userState.clientId) {
+        showToast(`${payload.sender} asked for your location`);
+      }
+    }
 
-      es.onmessage = (event) => {
-        try {
-          const packet = JSON.parse(event.data);
-          if (!packet.message) return;
-          const payload = JSON.parse(packet.message);
+    async function pollRelayOnce(isFirstPoll = false) {
+      if (pollInFlight) return;
+      pollInFlight = true;
+      const base = RELAY_URL.replace(/\/+$/, '');
+      const since = Math.max(0, lastSeenTs - 5000);
 
-          if (payload.type === 'location' && typeof payload.lat === 'number' && typeof payload.lng === 'number') {
-            const role = payload.clientId === userState.clientId ? 'me' : 'partner';
-            const prevTs = coords[role] ? coords[role].ts : 0;
-            if ((payload.ts || 0) >= prevTs) {
-              setPin(role, payload.sender || (role === 'me' ? userState.name : 'Partner'), payload.lat, payload.lng, payload.ts || Date.now());
-            }
-          } else if (payload.type === 'location_ask' && payload.clientId !== userState.clientId) {
-            showToast(`${payload.sender} asked for your location`);
-          }
-        } catch (e) {}
-      };
+      try {
+        const res = await fetch(`${base}/room/${encodeURIComponent(topic)}?since=${since}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+
+        connDot.classList.add('connected');
+        for (const payload of messages) {
+          handleRelayPayload(payload, !isFirstPoll);
+        }
+      } catch (e) {
+        connDot.classList.remove('connected');
+      } finally {
+        pollInFlight = false;
+      }
     }
 
     document.getElementById('shareNowBtn').addEventListener('click', () => shareLocation(false));
@@ -618,23 +698,35 @@
     });
 
     document.getElementById('askBtn').addEventListener('click', async () => {
+      const ts = Date.now();
+      const msgId = `${userState.clientId}-${ts}-${Math.random().toString(36).slice(2, 7)}`;
+      markSeen(msgId, ts);
+
       try {
         await publishPayload({
           type: 'location_ask',
+          msgId,
           clientId: userState.clientId,
           sender: userState.name,
           emoji: '🙋',
           text: 'Where are you?',
-          ts: Date.now()
+          ts
         });
+        connDot.classList.add('connected');
         showToast('Location request sent');
       } catch (e) {
-        showToast('Network error');
+        showToast(`Relay error (${e.message || 'network'})`);
       }
     });
 
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) pollRelayOnce(false);
+    });
+
+    loadSeenState();
     restoreCachedCoords();
-    connectMapStream();
+    pollRelayOnce(true);
+    pollTimer = setInterval(() => pollRelayOnce(false), POLL_INTERVAL_MS);
   </script>
 </body>
 </html>
