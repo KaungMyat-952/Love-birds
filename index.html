@@ -2,20 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#faf6f3" />
-  <title>Us • Quick Tap for LDR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LDRS TAP</title>
   <style>
     :root {
-      --bg-1: #faf6f3;
-      --bg-2: #f4ece6;
-      --card: rgba(255, 255, 255, 0.74);
-      --card-border: rgba(168, 104, 112, 0.16);
+      --bg-1: #faf4f1;
+      --card: rgba(255, 255, 255, 0.82);
+      --card-border: rgba(168, 104, 112, 0.2);
       --text: #2b2123;
-      --muted: #7c6a6d;
+      --muted: #7b6669;
       --rose: #c76372;
-      --blush: #e39a8c;
-      --soft-wash: rgba(199, 99, 114, 0.08);
+      --blush: #e2959f;
+      --sage: #3d7a68;
     }
 
     * {
@@ -85,7 +83,7 @@
     }
 
     .pill-btn.active {
-      color: #3d7a68;
+      color: var(--sage);
       border-color: rgba(61, 122, 104, 0.35);
       background: rgba(61, 122, 104, 0.08);
     }
@@ -98,7 +96,7 @@
     }
 
     .dot.connected {
-      background: #3d7a68;
+      background: var(--sage);
       box-shadow: none;
     }
 
@@ -456,18 +454,20 @@
       white-space: nowrap;
     }
   </style>
+  <script src="./config.js"></script>
 </head>
 <body>
-
   <div class="app-container">
     <header>
-      <div class="brand">Shwe<br />❤️<br />Aung</div>
+      <div class="brand">
+        <span>LDRS TAP</span>
+      </div>
       <div class="header-actions">
-        <button class="pill-btn" id="notifBtn" title="Enable phone notification alerts">🔔 Alerts Off</button>
-        <div class="pill-btn" id="roomBadge" title="Tap to change room">
+        <button class="pill-btn" id="notifBtn" type="button">🔔 Enable Alerts</button>
+        <button class="pill-btn" id="roomBadge" type="button" title="Switch room">
           <span class="dot" id="connDot"></span>
           <span id="connText">Offline</span>
-        </div>
+        </button>
       </div>
     </header>
 
@@ -482,7 +482,7 @@
         <label for="roomCode">Secret Couple Code (Use the exact same code)</label>
         <input type="text" id="roomCode" placeholder="e.g., our-secret-space-306" maxlength="40" />
       </div>
-      <button class="primary-btn" id="connectBtn">Start Connecting & Enable Alerts</button>
+      <button class="primary-btn" id="connectBtn" type="button">Start Connecting &amp; Enable Alerts</button>
     </section>
 
     <main id="mainView" class="hidden">
@@ -490,26 +490,26 @@
         <div class="partner-label" id="partnerHeader">Waiting for partner's tap...</div>
         <div class="partner-emoji" id="partnerEmoji">✨</div>
         <div class="partner-message" id="partnerMsg">Tap a button below to send love</div>
-        <div class="partner-time" id="partnerTime">Connected & listening live</div>
+        <div class="partner-time" id="partnerTime">Connected &amp; listening live</div>
       </section>
 
       <section class="grid">
-        <button class="tap-btn" data-type="love" data-emoji="❤️" data-text="ချစ်တယ်နော်">
+        <button class="tap-btn" type="button" data-type="love" data-emoji="❤️" data-text="ချစ်တယ်နော်">
           <span class="emoji">❤️</span>
           <span class="label">ချစ်တယ်</span>
         </button>
 
-        <button class="tap-btn" data-type="thinking" data-emoji="💭" data-text="လွမ်းတယ်နော်">
+        <button class="tap-btn" type="button" data-type="thinking" data-emoji="💭" data-text="လွမ်းတယ်နော်">
           <span class="emoji">💭</span>
           <span class="label">လွမ်းတယ်</span>
         </button>
 
-        <button class="tap-btn" data-type="wyd" data-emoji="👀" data-text="ဘာလုပ်နေလဲချစ်သူ?">
+        <button class="tap-btn" type="button" data-type="wyd" data-emoji="👀" data-text="ဘာလုပ်နေလဲချစ်သူ?">
           <span class="emoji">👀</span>
           <span class="label">ဘာလုပ်နေလဲ?</span>
         </button>
 
-        <button class="tap-btn" data-type="busy" data-emoji="⏳" data-text="I am busy right now">
+        <button class="tap-btn" type="button" data-type="busy" data-emoji="⏳" data-text="I am busy right now">
           <span class="emoji">⏳</span>
           <span class="label">I am busy</span>
         </button>
@@ -540,14 +540,17 @@
     </main>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const RELAY_URL = 'https://YOUR-WORKER.workers.dev';
+    const FALLBACK_RELAY_URL = 'https://ldr-relay.neofusion-mm.workers.dev';
+    const RELAY_URL = (window.LDR_CONFIG && window.LDR_CONFIG.RELAY_URL) || FALLBACK_RELAY_URL;
     const POLL_INTERVAL_MS = 2500;
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('[ldr-sw] registration failed:', err);
+      });
     }
 
     const setupView = document.getElementById('setupView');
@@ -575,6 +578,9 @@
     let pollTimer = null;
     let pollInFlight = false;
     let initialSyncDone = false;
+    let lastErrorToastAt = 0;
+    let toastTimer = null;
+
     let userState = {
       name: localStorage.getItem('ldr_name') || '',
       room: localStorage.getItem('ldr_room') || '',
@@ -585,12 +591,23 @@
     let historyItems = [];
     let seenKeys = [];
     let seenSet = new Set();
-    let lastSeenTs = 0;
+    let lastSeq = 0;
 
     function showToast(text) {
       toastEl.textContent = text;
       toastEl.classList.add('show');
-      setTimeout(() => toastEl.classList.remove('show'), 2400);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function notifyRelayError(err) {
+      console.warn('[ldr-index relay]', err);
+      const now = Date.now();
+      if (now - lastErrorToastAt > 10000) {
+        lastErrorToastAt = now;
+        const unconfigured = !RELAY_URL || RELAY_URL.includes('<your-subdomain>') || RELAY_URL.includes('YOUR-WORKER');
+        showToast(unconfigured ? 'Set RELAY_URL in config.js' : `Sync paused (${err.message || 'network'})`);
+      }
     }
 
     function updateNotifUI() {
@@ -632,13 +649,14 @@
     async function showSwOrWindowNotif(title, body) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       try {
-        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) {
+          if (reg && reg.active) {
             await reg.showNotification(title, {
               body,
               tag: 'ldr-tap-alert-' + Date.now(),
-              vibrate: [200, 100, 200]
+              vibrate: [200, 100, 200],
+              data: { url: './' }
             });
             return;
           }
@@ -681,15 +699,20 @@
 
     function formatTime(ts) {
       const d = new Date(ts);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
     function getTopicName(room) {
-      const clean = room
+      if (window.LDR_CONFIG && typeof window.LDR_CONFIG.getTopicName === 'function') {
+        return window.LDR_CONFIG.getTopicName(room);
+      }
+      const clean = String(room || '')
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9_-]+/g, '-')
@@ -705,8 +728,8 @@
       return `ldr_seen_${topic}`;
     }
 
-    function lastTsStorageKey(topic) {
-      return `ldr_last_ts_${topic}`;
+    function lastSeqStorageKey(topic) {
+      return `ldr_last_seq_tap_${topic}`;
     }
 
     function renderHistory() {
@@ -716,7 +739,7 @@
       }
       historyList.innerHTML = historyItems.map(item => `
         <li class="history-item">
-          <span><strong>${escapeHtml(item.sender)}</strong>: ${item.emoji} ${escapeHtml(item.text)}</span>
+          <span><strong>${escapeHtml(item.sender)}</strong>: ${escapeHtml(item.emoji)} ${escapeHtml(item.text)}</span>
           <span class="history-time">${formatTime(item.ts)}</span>
         </li>
       `).join('');
@@ -726,7 +749,7 @@
       historyItems = [];
       seenKeys = [];
       seenSet = new Set();
-      lastSeenTs = 0;
+      lastSeq = 0;
 
       try {
         const rawHist = localStorage.getItem(historyStorageKey(topic));
@@ -744,26 +767,30 @@
       } catch (e) {}
 
       try {
-        const savedTs = Number(localStorage.getItem(lastTsStorageKey(topic)) || 0);
-        if (Number.isFinite(savedTs) && savedTs > 0) lastSeenTs = savedTs;
+        const savedSeq = Number(localStorage.getItem(lastSeqStorageKey(topic)) || 0);
+        if (Number.isFinite(savedSeq) && savedSeq > 0) lastSeq = savedSeq;
       } catch (e) {}
 
       renderHistory();
     }
 
-    function markSeen(topic, key, ts) {
+    function advanceSeq(topic, nextSeq) {
+      const n = Number(nextSeq || 0);
+      if (Number.isFinite(n) && n > lastSeq) {
+        lastSeq = n;
+        try {
+          localStorage.setItem(lastSeqStorageKey(topic), String(lastSeq));
+        } catch (e) {}
+      }
+    }
+
+    function markSeen(topic, key) {
       if (!key || seenSet.has(key)) return false;
       seenSet.add(key);
       seenKeys.push(key);
       if (seenKeys.length > 250) {
         const evicted = seenKeys.shift();
         seenSet.delete(evicted);
-      }
-      if (ts && ts > lastSeenTs) {
-        lastSeenTs = ts;
-        try {
-          localStorage.setItem(lastTsStorageKey(topic), String(lastSeenTs));
-        } catch (e) {}
       }
       try {
         localStorage.setItem(seenStorageKey(topic), JSON.stringify(seenKeys));
@@ -772,7 +799,7 @@
     }
 
     function addHistory(topic, sender, emoji, text, ts, dedupeKey = '') {
-      if (dedupeKey && !markSeen(topic, dedupeKey, ts)) return;
+      if (dedupeKey && !markSeen(topic, dedupeKey)) return;
 
       historyItems.unshift({ sender, emoji, text, ts, key: dedupeKey });
       if (historyItems.length > 15) historyItems.pop();
@@ -791,19 +818,24 @@
       if (seenSet.has(key)) return;
 
       if (payload.type === 'location') {
-        markSeen(topic, key, ts);
+        markSeen(topic, key);
         if (payload.clientId !== userState.clientId && mapPreviewSub) {
-          mapPreviewSub.textContent = `📍 ${payload.sender} updated at ${formatTime(ts)}`;
+          mapPreviewSub.textContent = `📍 ${payload.sender || 'Partner'} updated at ${formatTime(ts)}`;
         }
         return;
       }
 
-      addHistory(topic, payload.sender, payload.emoji, payload.text, ts, key);
+      if (payload.type === 'location_ask') {
+        markSeen(topic, key);
+        return;
+      }
+
+      addHistory(topic, payload.sender || 'Partner', payload.emoji || '✨', payload.text || '', ts, key);
 
       if (payload.clientId !== userState.clientId) {
-        partnerHeader.textContent = `${payload.sender} sent`;
-        partnerEmoji.textContent = payload.emoji;
-        partnerMsg.textContent = payload.text;
+        partnerHeader.textContent = `${payload.sender || 'Partner'} sent`;
+        partnerEmoji.textContent = payload.emoji || '✨';
+        partnerMsg.textContent = payload.text || '';
         partnerTime.textContent = `Received at ${formatTime(ts)}`;
 
         partnerCard.classList.remove('pulse');
@@ -811,9 +843,9 @@
         partnerCard.classList.add('pulse');
 
         if (!isCatchup && (initialSyncDone || (Date.now() - ts < 15000))) {
-          spawnFloatingEmojis(payload.emoji);
+          spawnFloatingEmojis(payload.emoji || '✨');
           playSoftChime();
-          showSwOrWindowNotif(`${payload.emoji} ${payload.sender}`, payload.text);
+          showSwOrWindowNotif(`${payload.emoji || '✨'} ${payload.sender || 'Partner'}`, payload.text || '');
           if (navigator.vibrate) navigator.vibrate([150, 70, 150]);
         }
       }
@@ -827,16 +859,17 @@
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      if (data && data.latestSeq) advanceSeq(topic, data.latestSeq);
     }
 
     async function pollRelayOnce(topic) {
       if (pollInFlight) return;
       pollInFlight = true;
       const base = RELAY_URL.replace(/\/+$/, '');
-      const since = Math.max(0, lastSeenTs - 5000);
 
       try {
-        const res = await fetch(`${base}/room/${encodeURIComponent(topic)}?since=${since}`, {
+        const res = await fetch(`${base}/room/${encodeURIComponent(topic)}?after=${lastSeq}`, {
           cache: 'no-store'
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -847,10 +880,13 @@
         const isCatchup = !initialSyncDone;
         for (const payload of messages) {
           handleIncomingPayload(topic, payload, isCatchup);
+          advanceSeq(topic, payload.seq);
         }
+        advanceSeq(topic, data.latestSeq);
         initialSyncDone = true;
       } catch (e) {
         connDot.classList.remove('connected');
+        notifyRelayError(e);
       } finally {
         pollInFlight = false;
       }
@@ -901,7 +937,8 @@
         await publishTopic(topic, payload);
         connDot.classList.add('connected');
       } catch (e) {
-        showToast(`Send failed (${e.message || 'network'})`);
+        connDot.classList.remove('connected');
+        notifyRelayError(e);
       }
     }
 
